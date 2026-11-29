@@ -1,0 +1,321 @@
+.home-screen {
+  max-width: 960px;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 1.25rem;
+  color: #17324d;
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.app-brand__icon {
+  width: 45px;
+  height: 45px;
+  flex: 0 0 45px;
+  object-fit: contain;
+}
+
+.home-card {
+  overflow: hidden;
+  border: 1px solid #e5edf4;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 0.75rem 2rem rgb(24 55 82 / 8%);
+}
+
+.home-card__body {
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+}
+
+.home-card__title {
+  margin-bottom: 0.75rem;
+  color: #17324d;
+  font-size: clamp(1.45rem, 5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.home-card__description {
+  margin-bottom: 1.5rem;
+  color: #607184;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.home-info-link {
+  display: inline-flex;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.75rem;
+  padding: 0.7rem 1.2rem;
+  border: 1px solid #1769aa;
+  background: #1769aa;
+  box-shadow: 0 0.35rem 0.8rem rgb(23 105 170 / 18%);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.home-info-link:hover {
+  transform: translateY(-1px);
+  border-color: #10568f;
+  background: #10568f;
+  box-shadow: 0 0.5rem 1rem rgb(23 105 170 / 24%);
+  color: #fff;
+}
+
+.home-info-link:active {
+  transform: translateY(1px) scale(0.98);
+  background: #0d4979;
+  box-shadow: 0 0.15rem 0.35rem rgb(23 105 170 / 18%);
+}
+
+.home-info-link:focus-visible {
+  outline: 3px solid rgb(23 105 170 / 35%);
+  outline-offset: 3px;
+}
+
+.home-info-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+.home-info-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 6rem;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0.35rem;
+  border: 1px solid #e6edf3;
+  border-radius: 0.9rem;
+  background: #f8fbfd;
+  color: #29445d;
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.home-info-tile:visited {
+  color: #29445d;
+}
+
+.home-info-tile:hover {
+  transform: translateY(-2px);
+  border-color: #c8dceb;
+  background: #f2f8fc;
+  box-shadow: 0 0.4rem 1rem rgb(24 55 82 / 7%);
+  color: #29445d;
+  text-decoration: none;
+}
+
+.home-info-tile:focus-visible {
+  outline: 3px solid rgb(23 105 170 / 35%);
+  outline-offset: 3px;
+  text-decoration: none;
+}
+
+.home-info-tile:active {
+  transform: translateY(1px) scale(0.98);
+  border-color: #c8dceb;
+  background: #f2f8fc;
+  box-shadow: 0 0.15rem 0.35rem rgb(24 55 82 / 10%);
+  color: #29445d;
+  text-decoration: none;
+}
+
+.home-info-tile .bi {
+  display: grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: 0 0 2.4rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  background: #e8f2fa;
+  color: #1769aa;
+  font-size: 1.15rem;
+}
+
+.home-info-tile p {
+  margin: 0;
+  font-weight: 600;
+  font-size: clamp(0.7rem, 2.8vw, 0.9rem);
+  line-height: 1.2;
+}
+
+.licencias-section {
+  margin-top: 1.75rem;
+}
+
+.Noticias {
+  margin: 0 clamp(1.25rem, 5vw, 2.5rem) 1.5rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  border: 1px solid #cfe2f1;
+  border-left: 4px solid #1769aa;
+  border-radius: 0.9rem;
+  background: linear-gradient(135deg, #f2f8fc, #fff);
+  box-shadow: 0 0.45rem 1.1rem rgb(24 55 82 / 8%);
+  color: #29445d;
+}
+
+.Noticias h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.65rem;
+  color: #17324d;
+  font-size: clamp(1.05rem, 3vw, 1.25rem);
+  font-weight: 700;
+}
+
+.Noticias h2 .bi {
+  color: #1769aa;
+}
+
+.Noticias p {
+  margin: 0 0 1rem;
+  color: #607184;
+  line-height: 1.6;
+}
+
+.Noticias button,
+.compra button {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1rem;
+  border: 1px solid #1769aa;
+  background: #1769aa;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.Noticias button:hover,
+.compra button:hover {
+  transform: translateY(-1px);
+  background: #10568f;
+  box-shadow: 0 0.4rem 0.9rem rgb(23 105 170 / 20%);
+}
+
+.Noticias button:active,
+.compra button:active {
+  transform: translateY(1px) scale(0.98);
+  background: #0d4979;
+  box-shadow: 0 0.15rem 0.35rem rgb(23 105 170 / 18%);
+}
+
+.Noticias button:focus-visible,
+.compra button:focus-visible {
+  outline: 3px solid rgb(23 105 170 / 35%);
+  outline-offset: 3px;
+}
+
+.licencias-title {
+  margin: 0 0 1rem;
+  color: #17324d;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.licencias {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.85rem;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.licencias > [class^="licencia_"] {
+  display: flex;
+  min-width: 0;
+  flex: 1 0 0;
+  flex-direction: column;
+  scroll-snap-align: start;
+  padding: 1rem;
+  border: 1px solid #e6edf3;
+  border-radius: 0.9rem;
+  background: #f8fbfd;
+  box-shadow: 0 0.35rem 0.9rem rgb(24 55 82 / 7%);
+  color: #29445d;
+}
+
+.compra {
+  display: block;
+  margin-top: auto;
+  padding-top: 1rem;
+  text-decoration: none;
+}
+
+.compra button {
+  width: 100%;
+}
+
+.licencias h3 {
+  min-height: 2.8em;
+  margin: 0 0 0.65rem;
+  color: #17324d;
+  font-size: clamp(0.85rem, 2.4vw, 1rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.licencias .license-price {
+  margin: 0 0 0.75rem;
+  color: #1769aa;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.licencias p {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.licencias ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.licencias li + li {
+  margin-top: 0.3rem;
+}
+
+.licencias li .bi {
+  margin-right: 0.2rem;
+  color: #1769aa;
+}
+
+@media (max-width: 767.98px) {
+  .licencias > [class^="licencia_"] {
+    flex: 0 0 clamp(12.5rem, 72vw, 15rem);
+  }
+}

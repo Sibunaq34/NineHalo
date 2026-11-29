@@ -1,0 +1,277 @@
+.ubicacion-field[hidden] { display: none; }
+.registro-ubicacion { margin: 0 0 1.25rem; min-width: 0; }
+.registro-ubicacion legend { font-size: 1.1rem; font-weight: 600; }
+.registro-ubicacion .form-select {
+  min-height: 3.15rem;
+  border-color: #d9e3eb;
+  border-radius: 0.75rem;
+  color: #29445d;
+}
+.registro-ubicacion .form-select:focus {
+  border-color: #1769aa;
+  box-shadow: 0 0 0 0.2rem rgb(23 105 170 / 16%);
+}
+/* Shared authentication styling follows the Home card and action palette. */
+.auth-screen {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  color: #29445d;
+}
+
+.auth-heading {
+  margin: 0 auto 1.25rem;
+  text-align: center;
+}
+
+.auth-title {
+  margin: 0 0 0.5rem;
+  color: #17324d;
+  font-size: clamp(1.65rem, 6vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.auth-description {
+  margin: 0;
+  color: #607184;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.auth-card {
+  overflow: hidden;
+  border: 1px solid #e5edf4;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 0.75rem 2rem rgb(24 55 82 / 8%);
+}
+
+.auth-card__body {
+  padding: clamp(1.15rem, 5vw, 2rem);
+}
+
+.auth-fields {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.auth-fields .form-control {
+  min-height: 3.15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #d9e3eb;
+  border-radius: 0.75rem;
+  background-color: #fff;
+  color: #29445d;
+  font: inherit;
+  font-size: 1rem;
+  box-shadow: 0 0.15rem 0.45rem rgb(24 55 82 / 4%);
+}
+
+.auth-fields .form-control::placeholder {
+  color: #8291a0;
+  opacity: 1;
+}
+
+.auth-fields .form-control:focus {
+  border-color: #1769aa;
+  box-shadow: 0 0 0 0.2rem rgb(23 105 170 / 16%);
+}
+
+/* Labels are present on the purchase form; keep them aligned with the shared field treatment. */
+.auth-fields .form-label {
+  margin: 0 0 -0.55rem;
+  color: #29445d;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.auth-submit {
+  display: inline-flex;
+  width: 100%;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.2rem;
+  border: 1px solid var(--button-primary-color);
+  background: var(--button-primary-color);
+  box-shadow: 0 0.35rem 0.8rem rgb(23 105 170 / 18%);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.auth-submit:hover {
+  transform: translateY(-1px);
+  border-color: var(--button-primary-hover-color);
+  background: var(--button-primary-hover-color);
+  box-shadow: 0 0.5rem 1rem rgb(23 105 170 / 24%);
+  color: #fff;
+}
+
+.auth-submit:disabled {
+  transform: none;
+  border-color: var(--button-primary-disabled-color);
+  background: var(--button-primary-disabled-color);
+  box-shadow: none;
+  color: var(--button-primary-disabled-text);
+  cursor: not-allowed;
+}
+
+.auth-submit:active {
+  transform: translateY(1px) scale(0.98);
+  background: var(--button-primary-active-color);
+  box-shadow: 0 0.15rem 0.35rem rgb(23 105 170 / 18%);
+}
+
+.auth-submit:focus-visible,
+.login-back:focus-visible,
+.login-register a:focus-visible {
+  outline: 3px solid rgb(var(--button-primary-rgb) / 35%);
+  outline-offset: 3px;
+}
+
+.informacion {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #cfe2f1;
+  border-left: 4px solid #1769aa;
+  border-radius: 0.9rem;
+  background: linear-gradient(135deg, #f2f8fc, #fff);
+  color: #29445d;
+}
+
+.informacion h2 {
+  margin: 0 0 0.55rem;
+  color: #17324d;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.informacion ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: #607184;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.informacion li + li {
+  margin-top: 0.25rem;
+}
+
+.login-screen {
+  position: relative;
+  padding-top: 1.25rem;
+}
+
+
+
+.login-heading {
+  margin-top: 0.25rem;
+}
+
+.registro-heading {
+  margin-left: 0;
+  text-align: left;
+}
+
+.login-form .auth-submit {
+  margin-bottom: 1.1rem;
+}
+
+.login-register {
+  margin: 0;
+  color: #607184;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.login-register a {
+  color: #1769aa;
+  font-weight: 700;
+}
+
+/* The purchase page uses its existing Bootstrap submit button inside the shared auth card. */
+.auth-screen:has(#numero_tarjeta) .registro-form .btn-primary {
+  display: inline-flex;
+  width: 100%;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.2rem;
+  border: 1px solid var(--button-primary-color);
+  background: var(--button-primary-color);
+  box-shadow: 0 0.35rem 0.8rem rgb(23 105 170 / 18%);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.auth-screen:has(#numero_tarjeta) .registro-form .btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--button-primary-hover-color);
+  background: var(--button-primary-hover-color);
+  box-shadow: 0 0.5rem 1rem rgb(23 105 170 / 24%);
+}
+
+.auth-screen:has(#numero_tarjeta) .registro-form .btn-primary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+  border-color: var(--button-primary-active-color);
+  background: var(--button-primary-active-color);
+}
+
+.auth-screen:has(#numero_tarjeta) .registro-form .btn-primary:focus-visible {
+  outline: 3px solid rgb(var(--button-primary-rgb) / 35%);
+  outline-offset: 3px;
+}
+
+.auth-screen:has(#numero_tarjeta) .auth-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(-n + 8) {
+  grid-column: 1 / -1;
+}
+
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(9),
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(11) {
+  grid-row: 9;
+}
+
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(10),
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(12) {
+  grid-row: 10;
+}
+
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(9),
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(10) {
+  grid-column: 1;
+}
+
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(11),
+.auth-screen:has(#numero_tarjeta) .auth-fields > :nth-child(12) {
+  grid-column: 2;
+}
+
+@media (min-width: 768px) {
+  .auth-screen {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+
+  .login-screen {
+    padding-top: 2.25rem;
+  }
+}

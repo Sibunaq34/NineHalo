@@ -1,0 +1,21 @@
+.authenticator-screen { max-width: 43rem; color: #29445d; }
+.authenticator-heading { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 1.5rem; text-align: left; }
+.authenticator-heading > span { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; flex: 0 0 3.5rem; color: #1769aa; background: #e8f2fa; border-radius: 1rem; font-size: 1.7rem; }
+.authenticator-heading h1 { font-size: clamp(1.3rem,4vw,1.8rem); color: #17324d; font-weight: 700; margin: 0 0 .4rem; }
+.authenticator-heading p { margin: 0; color: #607184; }
+.authenticator-card { border-color: #e0e9f1; border-radius: 1rem; text-align: left; }
+.authenticator-card .card-body { padding: clamp(1.2rem,4vw,2rem); }
+.authenticator-card h2 { font-size: 1.2rem; font-weight: 700; color: #17324d; margin-bottom: 1rem; }
+.authenticator-card h3 { font-size: 1.05rem; font-weight: 700; }
+.authenticator-card p,.authenticator-steps { line-height: 1.7; }
+.authenticator-card input { min-height: 2.8rem; border-color: #d3e0eb; }
+.authenticator-card .form-check-input { min-height: 1rem; }
+.authenticator-card .form-label { font-size: .9rem; font-weight: 600; }
+.authenticator-steps li { padding-bottom: .5rem; }
+.authenticator-qr { display: grid; place-items: center; padding: 1rem; background: #fff; border: 1px solid #e0e9f1; border-radius: 1rem; margin: 1.25rem auto; width: 17rem; max-width: 100%; }
+.authenticator-qr img { display: block; width: min(100%,240px); height: auto; }
+.authenticator-manual { padding: 1rem; background: #f3f7fb; border-radius: .7rem; }
+.authenticator-manual summary { color: #1769aa; font-size: .85rem; cursor: pointer; }
+.authenticator-manual p { margin: 1rem 0 .5rem; font-size: .85rem; }
+.authenticator-manual code { display: block; overflow-wrap: anywhere; font-size: .95rem; letter-spacing: .08em; color: #17324d; }
+
