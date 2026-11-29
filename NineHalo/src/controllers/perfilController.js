@@ -4,6 +4,7 @@ import { getPerfil, updatePerfil } from '../services/perfilService.js'
 import { changePassword } from '../services/passwordService.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
 import { renderPerfilEditor, renderPerfilView, renderPerfilLoading, renderPerfilError } from '../views/pages/perfilView.js'
+import { renderCarritoState } from '../views/pages/compras/carritoView.js'
 import { Modal } from 'bootstrap'
 import { conectarUbicacion } from './ubicacionController.js'
 
@@ -12,12 +13,19 @@ export function perfilController(rootElement, navigate) {
   let generation = 0
   return { render }
 
+  function renderGuest() {
+    clearSession()
+    rootElement.innerHTML = renderMainLayout(renderCarritoState(
+      'Inicia sesión para ver tu perfil',
+      'Debes iniciar sesión para consultar y administrar tu cuenta.',
+      { login: true, heading: 'Mi perfil', description: 'Administra la información de tu cuenta.', icon: 'bi-person' },
+    ))
+  }
+
   async function render() {
     const idUsuario = getSessionUserId()
     if (!hasValidSession() || !idUsuario) {
-      clearSession()
-      if (navigate) navigate('/login')
-      else window.location.assign('/login')
+      renderGuest()
       return
     }
     const current = ++generation
@@ -32,9 +40,7 @@ export function perfilController(rootElement, navigate) {
     } catch (error) {
       if (current !== generation || !loadingScreen.isConnected) return
       if (error.status === 401) {
-        clearSession()
-        if (navigate) navigate('/login')
-        else window.location.assign('/login')
+        renderGuest()
         return
       }
       rootElement.innerHTML = renderMainLayout(renderPerfilError(error.message || 'No fue posible consultar tu cuenta.'))

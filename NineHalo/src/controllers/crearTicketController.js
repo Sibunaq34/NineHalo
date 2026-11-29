@@ -2,13 +2,25 @@ import { getSessionUserId, hasValidSession } from '../services/sessionService.js
 import { crearTicket } from '../services/ticketService.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
 import { renderCrearTicketView } from '../views/pages/soporte/crearTicketView.js'
+import { renderCarritoState } from '../views/pages/compras/carritoView.js'
 
-export function crearTicketController(rootElement, navigate) {
+export function crearTicketController(rootElement) {
   return {
     render() {
       const idUsuario = getSessionUserId()
       if (!hasValidSession() || !idUsuario) {
-        navigate('/login')
+        rootElement.innerHTML = renderMainLayout(renderCarritoState(
+          'Inicia sesión para crear un ticket',
+          'Debes iniciar sesión para enviar una consulta al equipo de soporte.',
+          {
+            login: true,
+            heading: 'Crear ticket',
+            description: 'Contacta al equipo de soporte.',
+            icon: 'bi-ticket-perforated',
+            backHref: '/ayuda',
+            backLabel: 'Volver a Ayuda',
+          },
+        ))
         return
       }
 

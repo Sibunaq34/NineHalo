@@ -1,16 +1,26 @@
-import { getSessionUserId, hasValidSession } from '../services/sessionService.js'
+import { clearSession, getSessionUserId, hasValidSession } from '../services/sessionService.js'
 import { obtenerEstadisticas } from '../services/estadisticasService.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
 import { gameKey, renderEstadisticasError, renderEstadisticasLoading, renderEstadisticasView } from '../views/pages/soporte/estadisticasView.js'
 import { renderEstadisticasResults } from '../views/pages/soporte/estadisticasView.js'
+import { renderCarritoState } from '../views/pages/compras/carritoView.js'
 
-export function estadisticasController(rootElement, navigate) {
+export function estadisticasController(rootElement) {
   let generation = 0
   let filters = { game: '', platform: '' }
   return { render: load }
+
+  function renderGuest() {
+    rootElement.innerHTML = renderMainLayout(renderCarritoState(
+      'Inicia sesión para ver tus estadísticas',
+      'Debes iniciar sesión para consultar las estadísticas de tus juegos.',
+      { login: true, heading: 'Estadísticas', description: 'Consulta la actividad de tus juegos.', icon: 'bi-file-bar-graph' },
+    ))
+  }
+
   async function load() {
     const id = getSessionUserId()
-    if (!hasValidSession() || !id) { navigate('/login'); return }
+    if (!hasValidSession() || !id) { renderGuest(); return }
     const current = ++generation
     rootElement.innerHTML = renderMainLayout(renderEstadisticasLoading())
     const loadingScreen = rootElement.querySelector('.estadisticas-screen')
@@ -35,7 +45,11 @@ export function estadisticasController(rootElement, navigate) {
       screen.querySelector('[data-statistics-refresh]').addEventListener('click', load)
     } catch (error) {
       if (current !== generation || !loadingScreen.isConnected) return
-      if (error.status === 401) { navigate('/login'); return }
+      if (error.status === 401) {
+        clearSession()
+        renderGuest()
+        return
+      }
       rootElement.innerHTML = renderMainLayout(renderEstadisticasError(error.message || 'No fue posible consultar las estadísticas.'))
       rootElement.querySelector('[data-statistics-retry]').addEventListener('click', load)
     }

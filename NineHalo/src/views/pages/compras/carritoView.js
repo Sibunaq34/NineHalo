@@ -2,15 +2,24 @@ import '../../../assets/css/carritoView.css'
 import { escapeHtml, formatDolares } from '../../../utils/licenseUtils.js'
 import { MAX_QUANTITY } from '../../../services/carritoService.js'
 export const orderTotal = items => items.reduce((sum,item)=>sum+Math.round(item.precio_unitario*100)*item.cantidad,0)/100
-export function renderCarritoState(title,message,{login=false,retry=false,empty=false}={}) {
+export function renderCarritoState(title, message, {
+  login = false,
+  retry = false,
+  empty = false,
+  heading = 'Mi carrito',
+  description = 'Tu próxima licencia, a un paso.',
+  icon = 'bi-cart3',
+  backHref = '/',
+  backLabel = 'Volver al inicio',
+} = {}) {
   return `<main class="container cart-screen py-4 py-md-5">
-            <a class="button-icon login-back" href="/" data-link aria-label="Volver al inicio">
+            <a class="button-icon login-back" href="${escapeHtml(backHref)}" data-link aria-label="${escapeHtml(backLabel)}">
               <i class="bi bi-arrow-left" aria-hidden="true"></i>
             </a>
             <header class="cart-heading">
-               <span class="cart-heading__icon"><i class="bi bi-cart3" aria-hidden="true"></i></span>
+               <span class="cart-heading__icon"><i class="bi ${escapeHtml(icon)}" aria-hidden="true"></i></span>
               <div>
-                  <h1>Mi carrito</h1><p>Tu próxima licencia, a un paso.</p>
+                  <h1>${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>
               </div>
             </header>
             <section class="card cart-state">

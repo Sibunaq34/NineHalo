@@ -35,9 +35,9 @@ if (appElement) {
       '/licencia': lazyPage('/licencia', () => import('./controllers/licenciaController.js'), 'licenciaController', (path) => router.navigate(path)),
       '/perfil/autenticador': lazyPage('/perfil/autenticador', () => import('./controllers/authenticatorController.js'), 'authenticatorController', (path) => router.navigate(path)),
       '/perfil': lazyPage('/perfil', () => import('./controllers/perfilController.js'), 'perfilController', (path) => router.navigate(path)),
-      '/estadisticas': lazyPage('/estadisticas', () => import('./controllers/estadisticasController.js'), 'estadisticasController', (path) => router.navigate(path)),
+      '/estadisticas': lazyPage('/estadisticas', () => import('./controllers/estadisticasController.js'), 'estadisticasController'),
       '/ayuda': lazyPage('/ayuda', () => import('./controllers/ayudaController.js'), 'ayudaController'),
-      '/crear-ticket': lazyPage('/crear-ticket', () => import('./controllers/crearTicketController.js'), 'crearTicketController', (path) => router.navigate(path)),
+      '/crear-ticket': lazyPage('/crear-ticket', () => import('./controllers/crearTicketController.js'), 'crearTicketController'),
       '/tickets': lazyPage('/tickets', () => import('./controllers/ticketsController.js'), 'ticketsController', (path) => router.navigate(path)),
     },
   })
