@@ -1,0 +1,43 @@
+# Dependencies
+**/node_modules/
+**/.venv/
+**/venv/
+
+# Build output
+**/bin/
+**/obj/
+**/dist/
+**/build/
+**/.vite/
+
+# IDE and user-specific files
+.idea/
+.vs/
+*.user
+*.suo
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.key
+*.pem
+
+# Local databases and generated data
+APIs/.ninehalo-mysql-verification/
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.cache
+__pycache__/
+*.py[cod]
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
