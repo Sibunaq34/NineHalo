@@ -53,43 +53,8 @@ La preparación de factura usa exclusivamente la tasa del servidor; rechaza coti
 
 Prueba real del proveedor realizada el 19/11/2026: respuesta válida del indicador 318 con fecha 19/11/2026. Para repetir sin mostrar el token: dotnet run --project bccr-verification -- APICompras --live desde la raíz de la solución. Las pruebas simuladas utilizan postman/simulations/bccr-checkout.sim.yaml.
 
-## Integración local con socios
+## Integración local con Salesforce
 
-Aplicá `database/schema.sql` de `API_Salesforce`, `API_ContaCloud` y `API_NotifyHub` con el cliente MySQL. Aplicá también `APISoporte/Migrations/20261124_socios.sql` en la base `nine_halo` compartida con APICompras. Cada script conserva las tablas y los datos existentes.
+Aplicá `API_Salesforce/database/schema.sql` y `APISoporte/Migrations/20261124_socios.sql` en sus bases correspondientes. APISoporte lee `appsettings.Partners.local.json` desde la raíz de la solución en desarrollo. Configurá `Partners:Salesforce:Key` con el mismo valor que `PARTNER_KEY` en Salesforce y `Partners:Salesforce:AgentId` con el ID de una cuenta activa de soporte. También podés usar las variables `Partners__Salesforce__Key` y `Partners__Salesforce__AgentId`.
 
-| Servicio | Destino local | Configuración ASP.NET Core |
-| --- | --- | --- |
-| Salesforce | `http://127.0.0.1:3007/api/socios/salesforce/casos` | `Partners__Salesforce__Key`, `Partners__Salesforce__AgentId` en APISoporte |
-| ContaCloud | `http://127.0.0.1:3008/api/socios/contacloud/ventas` | `Partners__ContaCloud__Key` en APICompras |
-| NotifyHub | `http://127.0.0.1:3009/api/socios/notifyhub/avisos` | `Partners__NotifyHub__Key` en APISoporte y APICompras |
-
-En cada socio, definí `PARTNER_KEY` con al menos 24 caracteres y usá ese mismo valor en la variable correspondiente de ASP.NET Core. Podés definir la variable del proceso para conservar el archivo `.env`. Iniciá cada API Node con `npm start` desde su carpeta. El agente debe ser una cuenta activa de soporte dedicada a Salesforce. Para cambiar los destinos de salida, definí `Partners__<Socio>__Url` con la URL completa de su endpoint. Salesforce admite `NINEHALO_URL` como URL base del callback y usa APISoporte en el puerto 5206 por defecto.
-
-Los tickets ingresados por `POST /api/tickets` generan un caso con `id_compra` igual a `"0"` cuando no se asocia una compra. Salesforce envía las respuestas a `POST /api/conversaciones/socio/respuesta` con `X-Partner-Key` y escribe en el chat de NineHalo. La misma referencia se puede reenviar sin duplicar mensajes. Una factura de carrito confirmada por banco o PayPal se registra como venta. NotifyHub recibe avisos de ticket, respuesta de soporte y pago confirmado para usuarios con correo verificado.
-
-Los envíos se registran junto con la operación de NineHalo y se entregan en segundo plano. Consultá `socio_envio` para revisar los pendientes y la fecha de entrega. Los socios usan la referencia de cada operación para aceptar reintentos sin duplicar registros. YARP expone las rutas `/api/socios/<socio>/...` y conserva la ruta de retorno de Salesforce bajo `/api/conversaciones`.
-## Integración local con socios
-
-Aplicá `database/schema.sql` de `API_Salesforce`, `API_ContaCloud` y
-`API_NotifyHub` con el cliente MySQL. Aplicá también
-`APISoporte/Migrations/20261124_socios.sql` en `nine_halo`. Los scripts
-crean las tablas si faltan y conservan sus filas. Usá las migraciones
-previas de compras y soporte correspondientes a tu base.
-
-En desarrollo, `APISoporte` y `APICompras` leen
-`appsettings.Partners.local.json` desde la raíz de la solución. Las
-claves `Partners:Salesforce:Key`, `Partners:ContaCloud:Key` y
-`Partners:NotifyHub:Key` deben coincidir con `PARTNER_KEY` en el
-`.env` de cada socio. Para habilitar las respuestas de Salesforce,
-configurá `Partners:Salesforce:AgentId` con el ID de una cuenta activa
-designada para soporte. En otros entornos se pueden usar las variables
-`Partners__Salesforce__Key`, `Partners__ContaCloud__Key`,
-`Partners__NotifyHub__Key` y `Partners__Salesforce__AgentId`.
-
-Arrancá cada socio con `npm start` desde su carpeta y ejecutá
-`APISoporte`, `APICompras` y `Gateway` con el perfil HTTP. El Gateway
-local usa el puerto `5253`. Configurá `NINEHALO_URL` de Salesforce con
-la URL del Gateway para que `POST /api/socios/salesforce/respuestas`
-reenvíe la respuesta a `POST /api/conversaciones/socio/respuesta`.
-Las solicitudes a socios usan el encabezado `X-Partner-Key`.
-
+Iniciá Salesforce, APISoporte y Gateway. Configurá `NINEHALO_URL` en Salesforce con la URL del Gateway (puerto 5253 en el perfil HTTP local). APISoporte registra los casos pendientes en `socio_envio`. Salesforce reenvía las respuestas a `POST /api/conversaciones/socio/respuesta` con el encabezado `X-Partner-Key`.

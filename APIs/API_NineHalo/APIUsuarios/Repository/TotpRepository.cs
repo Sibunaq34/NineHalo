@@ -30,8 +30,8 @@ public class TotpRepository(IDbConnectionF factory)
         // Lock the account first even when no TOTP row exists. This serializes
         // enrollment, confirmation, verification and removal for that account.
         var account = await connection.QuerySingleOrDefaultAsync<UserAuthEntity>(
-            "SELECT estado,correo_verificado,password_hash FROM usuario WHERE id_usuario=@user FOR UPDATE", new { user }, transaction);
-        if (account is null || account.Estado != "ACTIVO" || !account.Correo_Verificado)
+            "SELECT estado,password_hash FROM usuario WHERE id_usuario=@user FOR UPDATE", new { user }, transaction);
+        if (account is null || account.Estado != "ACTIVO")
             throw new AuthenticatorException("La cuenta no está habilitada para esta operación.", 403);
         if (expectedPasswordHash is not null && expectedPasswordHash != account.Password_Hash)
             throw new AuthenticatorException("La contraseña cambió. Confírmala nuevamente.", 409);

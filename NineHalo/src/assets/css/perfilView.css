@@ -1,7 +1,7 @@
 .perfil-screen {
   width: 100%;
   max-width: 46rem;
-  color: #29445d;
+  color: var(--nh-text-primary);
 }
 
 .perfil-heading {
@@ -19,8 +19,8 @@
   flex: 0 0 3.5rem;
   place-items: center;
   border-radius: 1rem;
-  background: #e8f2fa;
-  color: #1769aa;
+  background: var(--nh-surface-accent);
+  color: var(--nh-accent);
   font-size: 1.65rem;
 }
 
@@ -28,25 +28,25 @@
 .perfil-heading h1 {
   overflow-wrap: anywhere;
   margin: 0 0 0.2rem;
-  color: #17324d;
+  color: var(--nh-text-heading);
   font-size: clamp(1.35rem, 5vw, 1.8rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.25;
 }
-.perfil-heading p { overflow-wrap: anywhere; color: #607184; }
+.perfil-heading p { overflow-wrap: anywhere; color: var(--nh-text-primary); }
 
 .perfil-card {
   margin-bottom: 1rem;
   border: 1px solid #e5edf4;
   border-radius: 1.1rem;
-  background: #fff;
+  background: var(--nh-surface);
   box-shadow: 0 0.5rem 1.5rem rgb(24 55 82 / 6%);
 }
 .perfil-card .card-body { padding: clamp(1rem, 4vw, 1.4rem); }
 .perfil-card h2 {
   margin: 0 0 0.85rem;
-  color: #17324d;
+  color: var(--nh-text-heading);
   font-size: 1.12rem;
   font-weight: 700;
 }
@@ -58,10 +58,10 @@
   padding: 0.72rem 0;
   border-top: 1px solid #edf1f5;
 }
-.perfil-details dt { color: #607184; font-size: 0.9rem; font-weight: 500; }
-.perfil-details dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: #29445d; font-weight: 600; }
+.perfil-details dt { color: var(--nh-text-secondary); font-size: 0.9rem; font-weight: 500; }
+.perfil-details dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--nh-text-primary); font-weight: 600; }
 
-.perfil-actions { overflow: hidden; border: 1px solid #e5edf4; border-radius: 1.1rem; background: #fff; }
+.perfil-actions { overflow: hidden; border: 1px solid #e5edf4; border-radius: 1.1rem; background: var(--nh-surface); }
 .perfil-action {
   display: grid;
   width: 100%;
@@ -72,25 +72,25 @@
   padding: 0.7rem 1rem;
   border: 0;
   background: transparent;
-  color: #29445d;
+  color: var(--nh-text-primary);
   font: inherit;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .perfil-action + .perfil-action { border-top: 1px solid #edf1f5; }
-.perfil-action > .bi:first-child { color: #1769aa; font-size: 1.1rem; }
+.perfil-action > .bi:first-child { color: var(--nh-accent); font-size: 1.1rem; }
 .perfil-action > .bi:last-child { color: #8291a0; }
-.perfil-action:hover { background: #f8fbfd; }
+.perfil-action:hover { background: var(--nh-surface-subtle); }
 .perfil-action:focus-visible { outline: 3px solid rgb(23 105 170 / 35%); outline-offset: -3px; }
 .perfil-action--logout { color: #a23b3b; }
 .perfil-action--logout > .bi:first-child { color: #a23b3b; }
 .perfil-feedback { margin: 0.75rem 0; font-size: 0.92rem; }
-.perfil-confirmation { border: 1px solid #e5edf4; border-radius: 1rem; color: #29445d; }
+.perfil-confirmation { border: 1px solid #e5edf4; border-radius: 1rem; color: var(--nh-text-primary); }
 .perfil-confirmation .modal-header, .perfil-confirmation .modal-footer { border-color: #edf1f5; }
 .perfil-editor[hidden] { display: none; }
 .perfil-editor__card { margin-top: 0.5rem; }
-.perfil-editor__card .form-label { display: block; margin: 0.8rem 0 0.35rem; color: #29445d; font-size: 0.92rem; font-weight: 600; }
+.perfil-editor__card .form-label { display: block; margin: 0.8rem 0 0.35rem; color: var(--nh-text-primary); font-size: 0.92rem; font-weight: 600; }
 .perfil-editor__card .form-control { min-height: 3rem; border-color: #d9e3eb; border-radius: 0.7rem; }
 @media (max-width: 380px) {
   .perfil-details > div { grid-template-columns: minmax(6.5rem, 0.8fr) minmax(0, 1.2fr); gap: 0.4rem; }

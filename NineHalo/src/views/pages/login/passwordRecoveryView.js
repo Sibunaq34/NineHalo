@@ -22,7 +22,7 @@ export function renderPasswordRecoveryView() {
           <label for="recovery-id">¿Cuál es tu identificación?</label>
           <input class="form-control mb-3" id="recovery-id" name="identificacion" maxlength="100" autocomplete="off" required>
           <label for="recovery-phone">¿Cuál es tu teléfono registrado?</label>
-          <input class="form-control mb-3" id="recovery-phone" name="telefono" type="tel" maxlength="100" autocomplete="off" required>
+          <input class="form-control mb-3" id="recovery-phone" name="telefono" type="tel" inputmode="numeric" maxlength="100" autocomplete="off" required>
         </fieldset>
         <p data-recovery-feedback role="status" aria-live="polite"></p>
         <button class="btn btn-primary w-100" type="submit">Verificar y continuar</button>

@@ -1,4 +1,4 @@
-﻿
+
 using System.Text.Json.Serialization;
 
 namespace APINineHalo.Entities
@@ -10,6 +10,9 @@ namespace APINineHalo.Entities
 
         [JsonPropertyName("pre_auth_token")]
         public string PreAuthToken { get; set; } = string.Empty;
+
+        [JsonPropertyName("authenticator_enabled")]
+        public bool AuthenticatorEnabled { get; set; }
 
         [JsonPropertyName("expires_in")]
         public int ExpiresIn { get; set; }

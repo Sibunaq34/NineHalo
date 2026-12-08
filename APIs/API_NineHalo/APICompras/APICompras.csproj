@@ -13,7 +13,7 @@
     <PackageReference Include="MySql.Data" Version="26.10.0" />
   </ItemGroup>
 
-  <ItemGroup><Compile Include="..\Shared\PartnerOutbox.cs" Link="Shared\PartnerOutbox.cs" /><Compile Include="..\Shared\ApiSecurity.cs" Link="Shared\ApiSecurity.cs" /><PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.22" /><PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" /></ItemGroup>
+  <ItemGroup><Compile Include="..\Shared\ApiSecurity.cs" Link="Shared\ApiSecurity.cs" /><PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.22" /><PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" /></ItemGroup>
   <ItemGroup><Content Update="appsettings.Bccr.local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" /></ItemGroup>
 </Project>
 

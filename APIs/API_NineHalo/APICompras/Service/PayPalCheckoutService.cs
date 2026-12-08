@@ -1,11 +1,27 @@
 using APINineHalo.Entities;
 using APINineHalo.Repository;
+using System.Text.Json;
 namespace APINineHalo.Services;
 
 public sealed record PayPalCreateResult(string OrderId);
 public sealed record PayPalCheckoutResult(List<CartPurchaseDto> Compras, string CaptureId);
 public sealed class PayPalCheckoutService(PayPalClient client, PayPalRepository repository, CarritoRepository cart, PayPalOptions options)
 {
+    public async Task<bool> CanCancelAsync(int actor, Guid key, PayPalOrder order, decimal amount)
+    {
+        if (order.Paypal_Order_Id is not { Length: > 0 } id || order.Capture_Id is not null ||
+            order.Monto != amount || order.Moneda != options.Currency || order.Entorno != options.Environment)
+            return false;
+
+        var remote = await client.GetAsync(id);
+        var status = PayPalClient.ValidateOrder(remote, id, actor, key, amount, order.Moneda);
+        if (status is not ("CREATED" or "SAVED" or "VOIDED")) return false;
+
+        var unit = remote.GetProperty("purchase_units")[0];
+        return !unit.TryGetProperty("payments", out var payments) ||
+            (payments.ValueKind == JsonValueKind.Object && !payments.EnumerateObject().Any());
+    }
+
     public Task<PayPalCreateResult> CreateAsync(int actor, Guid key)
     {
         options.RequireEnabled();

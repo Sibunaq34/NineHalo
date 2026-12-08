@@ -29,12 +29,11 @@ builder.Services.AddCors(options =>
 });
 
 
-builder.Services.AddSingleton<IDbConnectionF,DbConnectionFactory>();
+builder.Services.AddSingleton<IDbConnectionF, DbConnectionFactory>();
 builder.Services.AddScoped<UsuarioRepository>();
 builder.Services.AddScoped<LoginRepository>();
-builder.Services.AddScoped<IUsuarioService,UsuarioService>();
-builder.Services.AddScoped<ILoginService,LoginService>();
-builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddSingleton<PreAuthenticationService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TotpRepository>();
@@ -51,7 +50,6 @@ builder.Services.AddRateLimiter(options =>
         await context.HttpContext.Response.WriteAsJsonAsync(new { success = false, message = "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo." }, token);
     };
 });
-builder.Services.AddScoped<IEmailService,EmailService>();
 builder.Services.AddSingleton<JwtTokenService>();
 
 string jwtSecret = builder.Configuration["Jwt:SecretKey"]
@@ -119,8 +117,17 @@ builder.Services
 
 
 builder.Services.AddAuthorization();
-builder.Services.AddDataProtection()
+var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("NineHalo.APIUsuarios");
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    if (!Path.IsPathFullyQualified(keysPath))
+        throw new InvalidOperationException("DataProtection:KeysPath debe ser una ruta absoluta.");
+
+    var keysDirectory = Directory.CreateDirectory(keysPath);
+    dataProtection.PersistKeysToFileSystem(keysDirectory);
+}
 var app = builder.Build();
 app.Use(async (context, next) =>
 {
@@ -150,4 +157,3 @@ app.MapUbicacionEndpoints();
 
 
 app.Run();
-

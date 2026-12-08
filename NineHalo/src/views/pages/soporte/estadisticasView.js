@@ -57,7 +57,7 @@ export function renderEstadisticasView(rows = []) {
                   <h1>Estadísticas</h1>
                   <p>La actividad de tus juegos, por plataforma.</p>
               </div>
-              <button class="btn btn-outline-primary estadisticas-refresh" type="button" data-statistics-refresh>
+              <button class="btn btn-primary btn-primary-action estadisticas-refresh" type="button" data-statistics-refresh>
                       <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar
               </button>
             </header>
@@ -86,7 +86,7 @@ export function renderEstadisticasView(rows = []) {
                       <i class="bi bi-graph-up estadisticas-state__icon" aria-hidden="true"></i>
                       <h2>Aún no hay estadísticas</h2>
                       <p>Los resultados aparecerán cuando tus juegos tengan actividad registrada en una licencia activa.</p>
-                      <a class="btn btn-outline-primary" href="/licencia" data-link>Ver mi licencia</a>
+                      <a class="btn btn-primary btn-primary-action" href="/licencia" data-link>Ver mi licencia</a>
                   </div>
                </section>`}
         </main>`

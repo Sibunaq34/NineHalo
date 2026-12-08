@@ -41,17 +41,6 @@ public static class PartnerOutbox
             """, new { partner, reference, json = JsonSerializer.Serialize(payload) }, transaction);
     }
 
-    public static async Task NotifyAsync(IDbConnection connection, IDbTransaction transaction,
-        IConfiguration configuration, int actor, string reference, string message)
-    {
-        if (!Enabled(configuration, "NotifyHub")) return;
-        var email = await connection.QuerySingleOrDefaultAsync<string>(
-            "SELECT correo FROM usuario WHERE id_usuario=@actor AND correo_verificado=1",
-            new { actor }, transaction);
-        if (email is { Length: > 0 and <= 180 })
-            await EnqueueAsync(connection, transaction, configuration, "NotifyHub", reference,
-                new { referencia = reference, destinatario = email, mensaje = message });
-    }
 }
 
 public sealed class PartnerDispatcher(
@@ -60,9 +49,7 @@ public sealed class PartnerDispatcher(
 {
     private static readonly (string Partner, string Url)[] Destinations =
     [
-        ("Salesforce", "http://127.0.0.1:3007/api/socios/salesforce/casos"),
-        ("ContaCloud", "http://127.0.0.1:3008/api/socios/contacloud/ventas"),
-        ("NotifyHub", "http://127.0.0.1:3009/api/socios/notifyhub/avisos")
+        ("Salesforce", "http://127.0.0.1:3007/api/socios/salesforce/casos")
     ];
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

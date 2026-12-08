@@ -1,4 +1,5 @@
 import { escapeHtml, formatDolares } from '../../../utils/licenseUtils.js'
+import { renderLicenseDescription } from '../../components/licenseDescription.js'
 
 export function renderAvisoCompraSinSesion() {
   return `
@@ -71,22 +72,7 @@ export function renderLicencias({
               ${formatDolares(license.precio)}
             </h3>
 
-            <p class="fw-semibold">Incluye:</p>
-
-            ${license.detalles.length
-        ? `
-                <ul class="text-start">
-                  ${license.detalles.map((detail) => `
-                    <li>${escapeHtml(detail)}</li>
-                  `).join('')}
-                </ul>
-              `
-        : `
-                <p class="text-muted">
-                  No hay detalles disponibles para este plan.
-                </p>
-              `
-    }
+            ${renderLicenseDescription(license.descripcion)}
 
             <button
               type="button"

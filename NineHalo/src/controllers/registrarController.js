@@ -1,8 +1,6 @@
-import { consultarPersona } from '../services/tseService.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
 import { renderRegistrar } from '../views/pages/login/registrarseView.js'
 import { registrarUsuario } from '../services/registroService.js'
-import { guardarVerificacionRegistro } from '../services/verificacionCorreoService.js'
 import { conectarUbicacion } from './ubicacionController.js'
 
 const namePattern = /^\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*$/u
@@ -70,38 +68,9 @@ export function registrarController(rootElement, navigate) {
       const fieldNames = ['id', 'nombre', 'apellidos', 'telefono', 'correo', 'password', 'id_pais', 'id_provincia', 'id_canton', 'id_distrito']
       conectarUbicacion(form)
       let registered = false
-      let verifiedId = '', version = 0, timer
-      const status = form.querySelector('#tse-status')
-      const showIdentityStatus = message => { status.textContent = message; status.hidden = !message }
-      const lookup = async () => {
-        const id = form.elements.id.value, request = ++version
-        verifiedId = ''
-        form.elements.nombre.value = form.elements.apellidos.value = ''
-        if (!/^\d{9}$/.test(id)) { showIdentityStatus(''); return }
-        showIdentityStatus('Consultando TSE…')
-        try {
-          const persona = await consultarPersona(id)
-          if (request !== version || !form.isConnected) return
-          form.elements.nombre.value = persona.nombre
-          form.elements.apellidos.value = [persona.primerApellido, persona.segundoApellido].filter(Boolean).join(' ')
-          verifiedId = id
-          showIdentityStatus('')
-        } catch (error) { if (request === version) showIdentityStatus(error.message + ' Corrige o vuelve a ingresar la cédula para reintentar.') }
-      }
-      form.elements.id.addEventListener('input', () => {
-        form.elements.id.value = form.elements.id.value.replace(/\D/g, '').slice(0, 9)
-        clearTimeout(timer); ++version; verifiedId = ''
-        form.elements.nombre.value = form.elements.apellidos.value = ''
-        showIdentityStatus('')
-        if (/^\d{9}$/.test(form.elements.id.value)) {
-          showIdentityStatus('Consultando TSE…')
-          timer = setTimeout(lookup, 350)
-        }
-      })
-
-      for (const fieldName of ['telefono']) {
+      for (const fieldName of ['id', 'telefono']) {
         form.elements[fieldName].addEventListener('input', (event) => {
-          event.target.value = event.target.value.replace(/\D/g, '').slice(0, 20)
+          event.target.value = event.target.value.replace(/\D/g, '').slice(0, event.target.maxLength)
         })
       }
 
@@ -123,28 +92,19 @@ export function registrarController(rootElement, navigate) {
           setFieldError(form, fieldName, valid[fieldName] ? '' : validationMessages[fieldName])
           isValid = valid[fieldName] && isValid
         }
-        if (verifiedId !== values.id) { showIdentityStatus('Espera a que termine la consulta automática de tu cédula antes de registrarte.'); return }
         if (!isValid) return
 
         submitButton.disabled = true
         submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Registrando...'
 
         try {
-          const resultado = await registrarUsuario(values)
+          await registrarUsuario(values)
+          if (!form.isConnected) return
           registered = true
           form.reset()
           form.hidden = true
 
-          if (resultado.codigo_enviado && resultado.id_verificacion) {
-            guardarVerificacionRegistro(resultado)
-            navigate('/verificar-correo')
-            return
-          }
-
-          feedback.className = 'alert alert-warning'
-          feedback.textContent = 'Tu cuenta fue creada, pero no se pudo enviar el código de verificación. No intentes registrarte otra vez; el reenvío de códigos todavía no está disponible.'
-          feedback.hidden = false
-          feedback.focus()
+          navigate('/login', { cuentaCreada: true })
         } catch (error) {
           const fieldErrors = error.fieldErrors || {}
           for (const [fieldName, message] of Object.entries(fieldErrors)) {

@@ -5,7 +5,7 @@ export function renderFacturaResumen(details, { issued = false } = {}) {
   return `<section class="checkout-bill ${issued ? 'checkout-bill--issued' : ''}" aria-label="Factura">
     <h2>Factura</h2>
     <ul>${details.items.map(item => `<li><span><strong>${item.cantidad} × ${escapeHtml(item.nombre)}</strong><small>${formatColones(item.subtotal_crc / item.cantidad)} por licencia</small></span><b>${formatColones(item.subtotal_crc)}</b></li>`).join('')}</ul>
-    ${details.subtotal_usd!=null?`<p>Subtotal: ${formatDolares(details.subtotal_usd)} USD</p><p>Descuento${details.cupon?' ('+escapeHtml(details.cupon)+')':''}: −${formatDolares(details.descuento_usd||0)} USD</p>`:''}
+    ${details.descuento_usd>0?`<p>Subtotal: ${formatDolares(details.subtotal_usd)} USD</p><p>Descuento${details.cupon?' ('+escapeHtml(details.cupon)+')':''}: −${formatDolares(details.descuento_usd||0)} USD</p>`:''}
     <div class="checkout-bill__total"><span>${issued ? 'Total' : 'Total estimado'}</span><strong>${formatColones(details.total_crc)}</strong></div>
     <p class="checkout-bill__charge">${issued ? 'Pagado' : 'Importe a cobrar'}: <strong>${formatDolares(details.total_usd)} USD</strong></p>
     <p class="checkout-bill__rate">USD 1 = ${formatColones(details.tipo_cambio)}${details.cambio_provisional ? ' · Referencia provisional del pedido' : ' · BCCR'+(details.fecha_tipo_cambio ? ' · '+escapeHtml(details.fecha_tipo_cambio) : '')}</p>

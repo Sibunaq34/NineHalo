@@ -63,11 +63,8 @@ export async function registrarUsuario({ id, nombre, apellidos, telefono, correo
     }
 
     const data = response.data.data
-    if (!data || !Number.isSafeInteger(data.id_usuario) || data.id_usuario <= 0 || typeof data.codigo_enviado !== 'boolean' || typeof data.correo_verificado !== 'boolean') {
+    if (!data || !Number.isSafeInteger(data.id_usuario) || data.id_usuario <= 0 || typeof data.correo_verificado !== 'boolean') {
       throw registrationError('La respuesta del registro está incompleta.', { code: 'UNEXPECTED_RESPONSE' })
-    }
-    if (data.codigo_enviado && (!Number.isSafeInteger(data.id_verificacion) || data.id_verificacion <= 0 || !Number.isFinite(data.expires_in) || data.expires_in <= 0)) {
-      throw registrationError('No se recibió un desafío de verificación válido.', { code: 'UNEXPECTED_RESPONSE' })
     }
     return data
   } catch (error) {

@@ -26,14 +26,14 @@ public static class CarritoEndpoints
                 return Results.Json(new{success=false,message="El carrito, las cantidades o los precios no son válidos.",rechazado=true,data=(object?)null},statusCode:400);
             try
             {
-                var purchases=await repository.RegisterAsync(user.Actor(),key,request.Items,request.Cupon);
+                var purchases=await repository.RegisterAsync(user.Actor(),key,request.Items);
                 var summary=await repository.GetSummaryAsync(user.Actor(),key)??throw new InvalidOperationException("Falta el resumen del pedido.");
                 return Results.Json(new{success=true,message="Pedido registrado, pendiente de pago.",data=new{
                     clave_operacion=key,estado=purchases.All(p=>p.Estado=="ACTIVA")?"ACTIVA":"PENDIENTE",total=summary.total,subtotal=summary.subtotal,descuento=summary.descuento,cupon=summary.cupon,items=summary.items,compras=purchases,factura=purchases.All(p=>p.Estado=="ACTIVA")?await invoices.GetAsync(user.Actor(),key):null
                 }},statusCode:201);
             }
             catch(CartPurchaseException ex)
-            {return Results.Json(new{success=false,message=ex.Message,rechazado=ex.Rejected,cupon_rechazado=!string.IsNullOrWhiteSpace(request.Cupon)&&ex.Status is 400 or 422,data=(object?)null},statusCode:ex.Status);}
+            {return Results.Json(new{success=false,message=ex.Message,rechazado=ex.Rejected,data=(object?)null},statusCode:ex.Status);}
         }).RequireAuthorization().WithName("RegistrarCarrito");
     }
 }

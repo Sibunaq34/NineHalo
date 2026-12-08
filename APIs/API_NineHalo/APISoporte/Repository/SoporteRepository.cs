@@ -87,8 +87,6 @@ public class SoporteRepository(IDbConnectionF dbFactory, IConfiguration configur
         await connection.ExecuteAsync("sp_registrar_bitacora",
             new { p_actor = agent, p_accion = "MENSAJE_ENVIADO", p_entidad = "mensaje" },
             transaction, commandType: CommandType.StoredProcedure);
-        await PartnerOutbox.NotifyAsync(connection, transaction, configuration, conversation.Actor,
-            $"respuesta:{id}:{reference}", $"El ticket #{id} recibió una respuesta de soporte.");
         transaction.Commit();
         return ApiSecurity.Ok(new { id_conversacion = id, estado = state });
     }
@@ -132,8 +130,6 @@ public class SoporteRepository(IDbConnectionF dbFactory, IConfiguration configur
             asunto = request.Titulo.Trim(),
             detalle = request.Detalle.Trim()
         });
-        await PartnerOutbox.NotifyAsync(connection, transaction, configuration, actor, $"ticket:{id}",
-            $"NineHalo recibió tu ticket #{id}.");
         transaction.Commit();
         return id;
     }

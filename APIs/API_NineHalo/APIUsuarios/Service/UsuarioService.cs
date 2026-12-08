@@ -90,6 +90,12 @@ namespace APINineHalo.Services
                 return (false, "País, provincia, cantón y distrito son obligatorios y deben tener identificadores válidos.", null);
             }
 
+            if (request.Password.Length is < 8 or > 16 ||
+                !request.Password.Any(char.IsUpper) || !request.Password.Any(c => c is >= '0' and <= '9'))
+            {
+                return (false, "Usa de 8 a 16 caracteres, al menos una mayúscula y un número.", null);
+            }
+
             // Generar hash BCrypt
             string passwordHash;
 

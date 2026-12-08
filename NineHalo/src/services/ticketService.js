@@ -70,12 +70,13 @@ export async function obtenerTickets(idUsuario, pagina = 1) {
 }
 
 /** Crea un ticket usando exclusivamente el id de usuario obtenido de la sesión. */
-export async function crearTicket(idUsuario, { titulo, detalle }) {
+export async function crearTicket(idUsuario, { titulo, detalle, idCompra }) {
   const id = validateUserId(idUsuario)
 
   try {
     const response = await api.post('/api/tickets', {
       id_usuario: id,
+      id_compra: idCompra,
       titulo,
       detalle,
     })

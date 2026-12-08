@@ -11,8 +11,8 @@ public sealed class PagoControl {
  public string? Respuesta {get;set;}
 }
 public static class PedidoLock {
- public static async Task TakeAsync(IDbConnection db,int actor,Guid key){if(await db.ExecuteScalarAsync<int>("SELECT GET_LOCK(@name,10)",new{name=$"nhcart:{actor}:{key:N}"})!=1)throw new CartPurchaseException("El pedido se está procesando. Vuelve a consultar su estado.",409,false);}
- public static async Task ReleaseAsync(IDbConnection db,int actor,Guid key){try{await db.ExecuteScalarAsync<int>("SELECT RELEASE_LOCK(@name)",new{name=$"nhcart:{actor}:{key:N}"});}catch{if(db is MySql.Data.MySqlClient.MySqlConnection mysql)MySql.Data.MySqlClient.MySqlConnection.ClearPool(mysql);}}
- public static Task<PagoControl?> ReadAsync(IDbConnection db,int actor,Guid key,IDbTransaction? tx=null)=>db.QuerySingleOrDefaultAsync<PagoControl>("SELECT estado,metodo,intento,codigo,respuesta FROM pedido_pago_control WHERE id_usuario=@actor AND clave_operacion=@key",new{actor,key=key.ToString()},tx);
- public static Task LegacyAsync(IDbConnection db,int actor,Guid key,IDbTransaction? tx=null)=>db.ExecuteAsync("INSERT IGNORE INTO pedido_pago_control(id_usuario,clave_operacion,estado) VALUES(@actor,@key,'LEGADO')",new{actor,key=key.ToString()},tx);
+ public static async Task TakeAsync(IDbConnection db,int actor,Guid key){if(await db.ExecuteScalarAsync<int>("sp_nh_compras_tomar_bloqueo",new{lockName=$"nhcart:{actor}:{key:N}"}, commandType: CommandType.StoredProcedure)!=1)throw new CartPurchaseException("El pedido se está procesando. Vuelve a consultar su estado.",409,false);}
+ public static async Task ReleaseAsync(IDbConnection db,int actor,Guid key){try{await db.ExecuteScalarAsync<int>("sp_nh_compras_liberar_bloqueo",new{lockName=$"nhcart:{actor}:{key:N}"}, commandType: CommandType.StoredProcedure);}catch{if(db is MySql.Data.MySqlClient.MySqlConnection mysql)MySql.Data.MySqlClient.MySqlConnection.ClearPool(mysql);}}
+ public static Task<PagoControl?> ReadAsync(IDbConnection db,int actor,Guid key,IDbTransaction? tx=null)=>db.QuerySingleOrDefaultAsync<PagoControl>("sp_nh_compras_control_leer",new{actor,key=key.ToString()},tx, commandType: CommandType.StoredProcedure);
+ public static Task LegacyAsync(IDbConnection db,int actor,Guid key,IDbTransaction? tx=null)=>db.ExecuteAsync("sp_nh_compras_control_legado",new{actor,key=key.ToString()},tx, commandType: CommandType.StoredProcedure);
 }

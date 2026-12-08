@@ -2,13 +2,14 @@
 import { renderLoginView } from '../views/pages/login/loginView.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
 import { iniciarSesion } from '../services/loginService.js'
-import { saveLoginChallenge } from '../services/loginChallengeService.js'
+import { clearLoginChallenge, saveLoginChallenge } from '../services/loginChallengeService.js'
 
 export function loginController(rootElement, navigate) {
   return {
     render() {
       rootElement.innerHTML = renderMainLayout(renderLoginView())
 
+      clearLoginChallenge()
       const form = rootElement.querySelector('[data-login-form]')
       const feedback = document.createElement('p')
 
@@ -17,11 +18,18 @@ export function loginController(rootElement, navigate) {
       feedback.setAttribute('aria-live', 'polite')
       form.append(feedback)
 
+      if (window.history.state?.cuentaCreada) {
+        window.history.replaceState({}, '', window.location.href)
+        feedback.className = 'alert alert-success mt-3'
+        feedback.textContent = 'Tu cuenta fue creada. Inicia sesión para vincular Google Authenticator.'
+      }
+
       const submitButton = form.querySelector('button[type="submit"]')
 
       form.addEventListener('submit', async event => {
         event.preventDefault()
         feedback.textContent = ''
+        feedback.className = 'perfil-feedback'
         submitButton.disabled = true
 
         try {
@@ -30,11 +38,10 @@ export function loginController(rootElement, navigate) {
             password: form.querySelector('#contrasena').value
           })
 
-          // Guardar temporalmente el desafío 2FA
+          if (!form.isConnected) return
           saveLoginChallenge(challenge)
 
-          // Navegar a la selección del método
-          navigate('/login/metodo')
+          navigate('/login/verificar')
 
         } catch (error) {
           feedback.textContent = error.message

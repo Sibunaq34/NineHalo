@@ -22,7 +22,19 @@ export function resultadoCompraController(root, navigate, historyView = false) {
     try {
       const invoice = await obtenerFactura(result.key)
       if (!marker.isConnected || !hasValidSession() || getSessionUserId() !== actor) return
-      root.innerHTML = frame(`${historyView ? '<h1 class="h4 mb-3">Tu factura</h1>' : '<header class="purchase-result purchase-result--success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><h1>Pago exitoso</h1><p>Tu compra fue confirmada y tus licencias ya están activas.</p></header>'}${renderFacturaDocumento(invoice)}<div class="receipt-actions"><a class="btn btn-primary btn-primary-action w-100" href="/licencia" data-link>Ver mis licencias</a><a class="btn btn-outline-primary w-100" href="/facturas" data-link>Mis facturas</a><a class="btn btn-link" href="/crear-ticket" data-invoice-help data-link>Solicitar ayuda con esta compra</a></div>`)
+      const heading = historyView ? '<h1 class="h4 mb-3">Tu factura</h1>' : `
+        <header class="purchase-result purchase-result--success">
+          <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+          <h1>Pago exitoso</h1>
+          <p>Tu compra fue confirmada y tus licencias ya están activas.</p>
+        </header>
+        <section class="card checkout-card mb-3" aria-labelledby="purchase-next-steps">
+          <div class="card-body">
+            <h2 class="mb-2" id="purchase-next-steps">¿Qué sigue?</h2>
+            <p class="mb-0">Ve al sistema anticheat e inserta la licencia comprada.</p>
+          </div>
+        </section>`
+      root.innerHTML = frame(`${heading}${renderFacturaDocumento(invoice)}<div class="receipt-actions"><a class="btn btn-primary btn-primary-action w-100" href="/licencia" data-link>Ver mis licencias</a><a class="btn btn-outline-primary w-100" href="/facturas" data-link>Mis facturas</a><a class="btn btn-link" href="/crear-ticket" data-invoice-help data-link>Solicitar ayuda con esta compra</a></div>`)
       root.querySelector('[data-invoice-help]').addEventListener('click',()=>{
         sessionStorage.setItem('ninehalo.claim-invoice.'+actor,invoice.numero)
       })

@@ -8,19 +8,16 @@ namespace APINineHalo.Services
     {
         private readonly LoginRepository _repository;
         private readonly JwtTokenService _jwtTokenService;
-        private readonly IVerificationCodeService _verificationCodes;
         private readonly PreAuthenticationService _preAuthentication;
         private readonly AuthenticatorService _authenticator;
 
         public LoginService(
             LoginRepository repository,
             JwtTokenService jwtTokenService,
-            IVerificationCodeService verificationCodes,
             PreAuthenticationService preAuthentication, AuthenticatorService authenticator)
         {
             _repository = repository;
             _jwtTokenService = jwtTokenService;
-            _verificationCodes = verificationCodes;
             _preAuthentication = preAuthentication;
             _authenticator = authenticator;
         }
@@ -42,39 +39,36 @@ namespace APINineHalo.Services
 
             // Token exclusivo para continuar el proceso 2FA.
             // No es un JWT y no concede acceso a la aplicación.
-            string preAuthToken = _preAuthentication.CreateToken(usuario.Id_Usuario);
+            var status = await _authenticator.StatusAsync(usuario.Id_Usuario);
+            string preAuthToken = _preAuthentication.CreateToken(usuario.Id_Usuario, usuario.Password_Hash, status.IdVinculacion);
 
             return (
                 true,
-                "Credenciales válidas. Selecciona un método de verificación.",
+                "Completa la verificación con Google Authenticator.",
                 new LoginPreparationDto
                 {
                     Requires2FA = true,
+                    AuthenticatorEnabled = status.Habilitado,
                     PreAuthToken = preAuthToken,
                     ExpiresIn = PreAuthenticationService.ExpirationSeconds
                 }
             );
         }
 
-        public async Task<(
-            bool Success,
-            string Message,
-            string? AccessToken)> VerifyCodeAsync(
-                VerifyLoginCodeRequest request)
-        {
-            var result = await _verificationCodes.VerifyLoginCodeAsync(request);
-            if (!result.Success || !result.UserId.HasValue)
-            {
-                return (false, result.Message, null);
-            }
-            int idUsuario = result.UserId.Value;
-
-            return await CompleteLoginAsync(idUsuario);
-        }
-
         public async Task<(bool Success, string Message, string? AccessToken)> VerifyAuthenticatorAsync(VerifyAuthenticatorRequest request)
         {
             var result = await _authenticator.VerifyLoginAsync(request);
+            return await CompleteSecondFactorAsync(result);
+        }
+
+        public async Task<(bool Success, string Message, string? AccessToken)> ConfirmAuthenticatorAsync(ConfirmAuthenticatorLoginRequest request)
+        {
+            var result = await _authenticator.ConfirmLoginAsync(request);
+            return await CompleteSecondFactorAsync(result);
+        }
+
+        private async Task<(bool Success, string Message, string? AccessToken)> CompleteSecondFactorAsync(TotpCheck result)
+        {
             if (!result.Success || !result.UserId.HasValue)
             {
                 if (result.Status == 429) throw new AuthenticatorException(result.Message, 429);
@@ -198,33 +192,11 @@ namespace APINineHalo.Services
                 );
             }
 
-            if (!usuario.Correo_Verificado)
-            {
-                return (
-                    false,
-                    "Debes verificar tu correo electrónico.",
-                    null
-                );
-            }
-
             return (
                 true,
                 "Credenciales válidas.",
                 usuario
             );
         }
-        // Se conserva ILoginService para no cambiar los endpoints existentes.
-        public Task<(bool Success, string Message, LoginResponseDto? Data)>
-            SendLoginCodeAsync(string preAuthToken) =>
-            _verificationCodes.SendLoginCodeAsync(preAuthToken);
-
-        public Task<(bool Success, string Message, LoginResponseDto? Data)>
-            SendRegistrationCodeAsync(int idUsuario) =>
-            _verificationCodes.SendRegistrationCodeAsync(idUsuario);
-
-        public Task<(bool Success, string Message)>
-            VerifyRegistrationCodeAsync(VerifyLoginCodeRequest request) =>
-            _verificationCodes.VerifyRegistrationCodeAsync(request);
     }
 }
-

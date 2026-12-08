@@ -1,158 +1,238 @@
+using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
-using APINineHalo.Entities;
-using APINineHalo.Repository;
 using APINineHalo.Services;
 using Dapper;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using MySql.Data.MySqlClient;
 
-// Service integration checks: real repositories and MySQL procedures, with email
-// captured exclusively in memory. No messages are sent and no real users change.
-var root=Path.GetFullPath(args.ElementAtOrDefault(0)??"API_NineHalo");
-var dump=args.ElementAtOrDefault(1)??throw new ArgumentException("Supply backup.sql path.");
-using var settings=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"APIUsuarios","appsettings.json")));
-var connectionString=Environment.GetEnvironmentVariable("NINEHALO_TEST_CONNECTION")
-    ??settings.RootElement.GetProperty("ConnectionStrings").GetProperty("DefaultConnection").GetString()!;
-var builder=new MySqlConnectionStringBuilder(connectionString){Database="",ConnectionTimeout=5};
-using var admin=new MySqlConnection(builder.ConnectionString);
+var root = Path.GetFullPath(args.Single());
+var connectionString = Environment.GetEnvironmentVariable("NINEHALO_TEST_CONNECTION")
+    ?? throw new InvalidOperationException("Set NINEHALO_TEST_CONNECTION to a disposable local MySQL or MariaDB instance.");
+var connection = new MySqlConnectionStringBuilder(connectionString) { Database = "", ConnectionTimeout = 5 };
+var database = "ninehalo_login_verify_" + Guid.NewGuid().ToString("N");
+var work = Directory.CreateDirectory(Path.Combine(root, "dist", database));
+var keys = work.CreateSubdirectory("keys");
+var jwtSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+var processes = new List<Process>();
+var checks = 0;
+const int apiPort = 18645, gatewayPort = 18646;
+const string password = "PruebaTOTP5";
+
+using var admin = new MySqlConnection(connection.ConnectionString);
 await admin.OpenAsync();
-var database="ninehalo_login_verify_"+Guid.NewGuid().ToString("N");
-int checks=0;
-void Check(bool condition,string description){if(!condition)throw new Exception("FAILED: "+description);checks++;}
+await admin.ExecuteAsync($"CREATE DATABASE `{database}`");
 try
 {
-    await admin.ExecuteAsync($"CREATE DATABASE `{database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-    builder.Database=database;
-    using var db=new MySqlConnection(builder.ConnectionString);
+    connection.Database = database;
+    using var db = new MySqlConnection(connection.ConnectionString);
     await db.OpenAsync();
-    var sql=File.ReadAllText(dump);
-    await db.ExecuteAsync("SET FOREIGN_KEY_CHECKS=0");
-    foreach(Match match in Regex.Matches(sql,@"(?ms)^CREATE TABLE `\w+`.*?\) ENGINE=InnoDB[^;]*;"))await db.ExecuteAsync(match.Value);
-    await db.ExecuteAsync("SET FOREIGN_KEY_CHECKS=1");
-    foreach(Match match in Regex.Matches(sql,@"(?ms)^CREATE DEFINER=[^\r\n]* PROCEDURE `\w+`.*?END ;;"))
-        await db.ExecuteAsync(Regex.Replace(match.Value,@"^CREATE DEFINER=.*? PROCEDURE","CREATE PROCEDURE")[..^3]);
-    var hash=BCrypt.Net.BCrypt.HashPassword("Test password only",workFactor:4);
+    await db.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(root, "login-verification", "Fixture.sql")));
+    var migrations = Path.Combine(root, "APIUsuarios", "Migrations");
+    await db.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(migrations, "20261027_usuario_totp.sql")));
+    var registrationSql = await File.ReadAllTextAsync(Path.Combine(migrations, "20261201_registro_sin_correo.sql"));
+    foreach (var batch in registrationSql.Replace("DELIMITER $$", "").Replace("DELIMITER ;", "").Split("$$"))
+        if (!string.IsNullOrWhiteSpace(batch)) await db.ExecuteAsync(batch);
+
+    var hash = BCrypt.Net.BCrypt.HashPassword(password, workFactor: 4);
     await db.ExecuteAsync("""
-        INSERT INTO usuario(id_usuario,correo,password_hash,correo_verificado,estado) VALUES
-          (1,'login@test.invalid',@hash,1,'ACTIVO'),(2,'registration@test.invalid',@hash,0,'ACTIVO'),
-          (3,'mail-failure@test.invalid',@hash,0,'ACTIVO'),(4,'no-roles@test.invalid',@hash,1,'ACTIVO'),
-          (5,'expired@test.invalid',@hash,1,'ACTIVO'),(6,'attempts@test.invalid',@hash,1,'ACTIVO'),
-          (7,'blocked@test.invalid',@hash,1,'BLOQUEADO');
-        INSERT INTO rol(id_rol,codigo,nombre) VALUES(1,'CLIENTE','Cliente');
-        INSERT INTO usuario_rol(id_usuario,id_rol) VALUES(1,1),(2,1),(5,1),(6,1);
-        """,new{hash});
-    var codeSecret=RandomNumberGenerator.GetBytes(32);
-    var jwtSecret=RandomNumberGenerator.GetBytes(32);
-    var configuration=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{
-        ["ConnectionStrings:DefaultConnection"]=builder.ConnectionString,
-        ["VerificationCode:SecretKey"]=Convert.ToBase64String(codeSecret),
-        ["Jwt:SecretKey"]=Convert.ToBase64String(jwtSecret),["Jwt:Issuer"]="login-test",["Jwt:Audience"]="login-test",["Jwt:ExpirationMinutes"]="15"
-    }).Build();
-    var protection=new EphemeralDataProtectionProvider();
-    var mail=new CapturedEmail();
-    var services=new ServiceCollection();
-    services.AddLogging();
-    services.AddSingleton<IConfiguration>(configuration);
-    services.AddSingleton<IDataProtectionProvider>(protection);
-    services.AddSingleton<IDbConnectionF,DbConnectionFactory>();
-    services.AddScoped<LoginRepository>();services.AddScoped<UsuarioRepository>();
-    services.AddSingleton<IEmailService>(mail);services.AddSingleton<JwtTokenService>();
-    services.AddScoped<TotpRepository>();services.AddScoped<AuthenticatorService>();services.AddSingleton(TimeProvider.System);
-    services.AddScoped<ILoginService,LoginService>();
-    // Optional registrations let these same checks run before and after extraction.
-    var assembly=typeof(LoginService).Assembly;
-    var verification=assembly.GetType("APINineHalo.Services.IVerificationCodeService");
-    if(verification is not null)services.AddScoped(verification,assembly.GetType("APINineHalo.Services.VerificationCodeService")!);
-    var preAuthentication=assembly.GetType("APINineHalo.Services.PreAuthenticationService");
-    if(preAuthentication is not null)services.AddSingleton(preAuthentication);
-    using var provider=services.BuildServiceProvider(new ServiceProviderOptions{ValidateOnBuild=true,ValidateScopes=true});
-    using var scope=provider.CreateScope();
-    var login=scope.ServiceProvider.GetRequiredService<ILoginService>();
-    var invalid=await login.LoginAsync("","");Check(!invalid.Success&&invalid.Data is null,"Invalid credentials issue no challenge");
-    var wrong=await login.LoginAsync("login@test.invalid","wrong");Check(!wrong.Success&&wrong.Message=="Correo o contraseña incorrectos.","Password failure message unchanged");
-    Check(await db.ExecuteScalarAsync<int>("SELECT intentos_fallidos FROM usuario WHERE id_usuario=1")==1,"Password failure recorded");
-    var unverified=await login.LoginAsync("registration@test.invalid","Test password only");Check(!unverified.Success&&unverified.Message=="Debes verificar tu correo electrónico.","Unverified account denied");
-    var blocked=await login.LoginAsync("blocked@test.invalid","Test password only");Check(!blocked.Success&&blocked.Message=="La cuenta no está activa.","Blocked account denied");
-    var prepared=await login.LoginAsync("  login@test.invalid  ","Test password only");
-    Check(prepared.Success&&prepared.Data?.Requires2FA==true&&prepared.Data.ExpiresIn==300,"Credentials only create five-minute pre-authentication");
-    Check(mail.Messages.Count==0&&await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM codigo_verificacion")==0,"Password step sends no email or code");
-    var oldProtector=protection.CreateProtector("NineHalo.Login.PreAuthentication.v1").ToTimeLimitedDataProtector();
-    Check(oldProtector.Unprotect(prepared.Data!.PreAuthToken)=="1","Pre-authentication purpose and payload remain compatible");
-    var empty=await login.SendLoginCodeAsync("");Check(!empty.Success&&empty.Data is null,"Empty authorization rejected");
-    var expiredToken=oldProtector.Protect("1",TimeSpan.FromSeconds(-1));
-    var expiredAuthorization=await login.SendLoginCodeAsync(expiredToken);Check(!expiredAuthorization.Success&&expiredAuthorization.Message.Contains("expiró"),"Expired pre-authentication rejected");
-    var invalidAuthorization=await login.SendLoginCodeAsync("invalid");Check(!invalidAuthorization.Success,"Tampered authorization rejected");
-    var sent=await login.SendLoginCodeAsync(prepared.Data.PreAuthToken);
-    Check(sent.Success&&sent.Data?.Requires2FA==true&&sent.Data.ExpiresIn==300,"Login code delivery result unchanged");
-    var firstMail=mail.Messages.Single();
-    Check(Regex.IsMatch(firstMail.Code,"^[0-9]{6}$")&&firstMail.Purpose=="LOGIN_2FA","Six-digit login code and purpose preserved");
-    var stored=await db.QuerySingleAsync<byte[]>("SELECT codigo_hash FROM codigo_verificacion WHERE id_codigo=@id",new{id=sent.Data!.IdVerificacion});
-    Check(stored.SequenceEqual(HMACSHA256.HashData(codeSecret,Encoding.UTF8.GetBytes($"1:LOGIN_2FA:{firstMail.Code}"))),"Stored HMAC binding to account and purpose preserved");
-    var resend=await login.SendLoginCodeAsync(prepared.Data.PreAuthToken);Check(!resend.Success&&mail.Messages.Count==1,"Resend cooldown preserved");
-    var malformed=await login.VerifyCodeAsync(new(){IdVerificacion=sent.Data.IdVerificacion,Codigo="１２３４５６"});Check(!malformed.Success&&malformed.AccessToken is null,"Non-ASCII code rejected without JWT");
-    var missing=await login.VerifyCodeAsync(new(){IdVerificacion=long.MaxValue,Codigo="000000"});Check(!missing.Success&&missing.AccessToken is null,"Unknown challenge rejected without JWT");
-    string WrongCode(string code)=>code=="000000"?"000001":"000000";
-    var wrongCode=await login.VerifyCodeAsync(new(){IdVerificacion=sent.Data.IdVerificacion,Codigo=WrongCode(firstMail.Code)});
-    Check(!wrongCode.Success&&wrongCode.AccessToken is null,"Incorrect code issues no JWT");
-    Check(await db.ExecuteScalarAsync<int>("SELECT intentos FROM codigo_verificacion WHERE id_codigo=@id",new{id=sent.Data.IdVerificacion})==1,"Incorrect-code attempt recorded");
-    var verified=await login.VerifyCodeAsync(new(){IdVerificacion=sent.Data.IdVerificacion,Codigo=firstMail.Code});
-    Check(verified.Success&&!string.IsNullOrWhiteSpace(verified.AccessToken),"JWT issued only after valid code");
-    var handler=new JwtSecurityTokenHandler();
-    var principal=handler.ValidateToken(verified.AccessToken,new TokenValidationParameters{
-        ValidIssuer="login-test",ValidAudience="login-test",IssuerSigningKey=new SymmetricSecurityKey(jwtSecret),ClockSkew=TimeSpan.Zero
-    },out _);
-    Check(principal.Claims.Any(claim=>claim.Value=="CLIENTE"),"Roles loaded from database into signed JWT");
-    Check(await db.ExecuteScalarAsync<int>("SELECT intentos_fallidos FROM usuario WHERE id_usuario=1")==0,"Successful login resets failed attempts");
-    var reused=await login.VerifyCodeAsync(new(){IdVerificacion=sent.Data.IdVerificacion,Codigo=firstMail.Code});Check(!reused.Success&&reused.AccessToken is null,"Consumed code cannot issue another JWT");
-    Check(!(await login.SendRegistrationCodeAsync(0)).Success,"Invalid registration account rejected");
-    Check(!(await login.SendRegistrationCodeAsync(999)).Success,"Missing registration account rejected");
-    Check(!(await login.SendRegistrationCodeAsync(1)).Success,"Verified email cannot request registration code");
-    var registration=await login.SendRegistrationCodeAsync(2);
-    Check(registration.Success&&registration.Data?.Requires2FA==false&&registration.Data.ExpiresIn==300,"Registration code contract unchanged");
-    var registrationMail=mail.Messages.Last();Check(registrationMail.Purpose=="REGISTRO","Registration purpose preserved");
-    Check(!(await login.VerifyCodeAsync(new(){IdVerificacion=registration.Data!.IdVerificacion,Codigo=registrationMail.Code})).Success,"Registration code cannot authorize login");
-    Check(!(await login.VerifyRegistrationCodeAsync(new(){IdVerificacion=sent.Data.IdVerificacion,Codigo=firstMail.Code})).Success,"Login code cannot verify registration");
-    Check(!(await login.VerifyRegistrationCodeAsync(new(){IdVerificacion=registration.Data.IdVerificacion,Codigo=WrongCode(registrationMail.Code)})).Success,"Incorrect registration code rejected");
-    Check((await login.VerifyRegistrationCodeAsync(new(){IdVerificacion=registration.Data.IdVerificacion,Codigo=registrationMail.Code})).Success,"Correct registration code verifies email");
-    Check(await db.ExecuteScalarAsync<bool>("SELECT correo_verificado FROM usuario WHERE id_usuario=2"),"Email verification persisted");
-    Check(!(await login.VerifyRegistrationCodeAsync(new(){IdVerificacion=registration.Data.IdVerificacion,Codigo=registrationMail.Code})).Success,"Registration code is single-use");
-    mail.FailNext=true;
-    var mailFailure=await login.SendRegistrationCodeAsync(3);Check(!mailFailure.Success&&mailFailure.Data is null&&mailFailure.Message.Contains("no se pudo enviar"),"Email delivery failure preserves existing response");
-    var noRoles=await login.SendLoginCodeAsync(oldProtector.Protect("4",TimeSpan.FromMinutes(5)));
-    var noRolesResult=await login.VerifyCodeAsync(new(){IdVerificacion=noRoles.Data!.IdVerificacion,Codigo=mail.Messages.Last().Code});
-    Check(!noRolesResult.Success&&noRolesResult.AccessToken is null&&noRolesResult.Message.Contains("roles activos"),"No JWT without active database roles");
-    var expiredCode=await login.SendLoginCodeAsync(oldProtector.Protect("5",TimeSpan.FromMinutes(5)));
-    var expiredMail=mail.Messages.Last();
-    await db.ExecuteAsync("UPDATE codigo_verificacion SET creado_en=DATE_SUB(NOW(),INTERVAL 10 MINUTE),expira_en=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE id_codigo=@id",new{id=expiredCode.Data!.IdVerificacion});
-    var expiredResult=await login.VerifyCodeAsync(new(){IdVerificacion=expiredCode.Data.IdVerificacion,Codigo=expiredMail.Code});Check(!expiredResult.Success&&expiredResult.AccessToken is null,"Expired code issues no JWT");
-    var attempts=await login.SendLoginCodeAsync(oldProtector.Protect("6",TimeSpan.FromMinutes(5)));
-    var attemptsMail=mail.Messages.Last();
-    for(int i=0;i<5;i++)Check(!(await login.VerifyCodeAsync(new(){IdVerificacion=attempts.Data!.IdVerificacion,Codigo=WrongCode(attemptsMail.Code)})).Success,"Incorrect attempt denied");
-    var exhausted=await login.VerifyCodeAsync(new(){IdVerificacion=attempts.Data!.IdVerificacion,Codigo=attemptsMail.Code});Check(!exhausted.Success&&exhausted.AccessToken is null,"Attempt limit enforced even with correct code");
+        INSERT INTO usuario(id_usuario,correo,password_hash,estado,correo_verificado) VALUES
+        (1,'existente@test.invalid',@hash,'ACTIVO',0),
+        (2,'bloqueado@test.invalid',@hash,'BLOQUEADO',0);
+        INSERT INTO usuario_rol VALUES (1,1),(2,1);
+        """, new { hash });
+
+    var apiEnvironment = new Dictionary<string, string>
+    {
+        ["ConnectionStrings__DefaultConnection"] = connection.ConnectionString,
+        ["Jwt__SecretKey"] = jwtSecret,
+        ["Jwt__Issuer"] = "ninehalo-test",
+        ["Jwt__Audience"] = "ninehalo-test",
+        ["Jwt__ExpirationMinutes"] = "15",
+        ["DataProtection__KeysPath"] = keys.FullName
+    };
+    var api = await StartAsync("APIUsuarios", apiPort, apiEnvironment);
+    await StartAsync("Gateway", gatewayPort, new()
+    {
+        ["ReverseProxy__Clusters__usuario-cluster__Destinations__usuario__Address"] = $"http://127.0.0.1:{apiPort}/"
+    });
+    using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new Uri($"http://127.0.0.1:{gatewayPort}"), Timeout = TimeSpan.FromSeconds(10) };
+
+    object Registration(string email, string id, string candidatePassword) => new
+    {
+        id, nombre = "Cuenta", apellidos = "Prueba", telefono = "88888888", correo = email,
+        password = candidatePassword, id_pais = 1, id_provincia = 1, id_canton = 1, id_distrito = 1
+    };
+
+    var created = await RequestAsync("POST", "/api/registro", 201, Registration("nueva@test.invalid", "111111111", password));
+    int newUser = created.GetProperty("id_usuario").GetInt32();
+    Check(!created.GetProperty("correo_verificado").GetBoolean() && !created.TryGetProperty("codigo_enviado", out _),
+        "registration returns no email challenge");
+    Check(await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM usuario WHERE id_usuario=@newUser AND estado='ACTIVO' AND correo_verificado=0", new { newUser }) == 1,
+        "registration persists active status and an unverified email");
+    await RequestAsync("POST", "/api/registro", 409, Registration("NUEVA@test.invalid", "222222222", password));
+    await RequestAsync("POST", "/api/registro", 400, Registration("correo-invalido", "333333333", password));
+    await RequestAsync("POST", "/api/registro", 400, Registration("otra@test.invalid", "333333333", "nocumple"));
+    await RequestAsync("POST", "/api/registro/verificar-codigo", 404, new { });
+    await RequestAsync("POST", "/api/login/enviar-codigo", 404, new { });
+    await RequestAsync("POST", "/api/login/verificar-codigo", 404, new { });
+    await RequestAsync("POST", "/api/login", 401, new { correo = "bloqueado@test.invalid", password });
+
+    var pending = await PrepareAsync("nueva@test.invalid", false);
+    await RequestAsync("GET", "/api/perfil/autenticador", 401, bearer: pending);
+    var setup = await EnrollAsync(pending);
+    string attempt = InvalidCode(setup.Secret);
+    await ConfirmAsync(pending, setup.Id, attempt, 400);
+    string firstCode = Code(setup.Secret, -1);
+    AssertJwt(await ConfirmAsync(pending, setup.Id, firstCode, 200), newUser);
+    await ConfirmAsync(pending, setup.Id, firstCode, 409);
+
+    var existing = await PrepareAsync("existente@test.invalid", false);
+    var otherSetup = await EnrollAsync(existing);
+    string previous = Code(otherSetup.Secret, -1);
+    AssertJwt(await ConfirmAsync(existing, otherSetup.Id, previous, 200), 1);
+
+    Stop(api);
+    Check(keys.GetFiles("key-*.xml").Length > 0, "Data Protection key ring persisted to disk");
+    api = await StartAsync("APIUsuarios", apiPort, apiEnvironment);
+
+    var linked = await PrepareAsync("existente@test.invalid", true);
+    await RequestAsync("POST", "/api/login/autenticador/vincular", 401, new { pre_auth_token = linked });
+    string acceptedCode = Code(otherSetup.Secret);
+    AssertJwt(await VerifyAsync(linked, acceptedCode, 200), 1);
+    await VerifyAsync(linked, acceptedCode, 400);
+
+    var protector = DataProtectionProvider.Create(keys, options => options.SetApplicationName("NineHalo.APIUsuarios"))
+        .CreateProtector("NineHalo.Login.PreAuthentication.v2").ToTimeLimitedDataProtector();
+    string expired = protector.Protect(JsonSerializer.Serialize(new LoginChallenge(1, hash, otherSetup.Id)), TimeSpan.FromSeconds(-1));
+    await VerifyAsync(expired, Code(otherSetup.Secret, 1), 401);
+
     await db.ExecuteAsync("UPDATE usuario SET estado='BLOQUEADO' WHERE id_usuario=1");
-    var changedState=await login.SendLoginCodeAsync(prepared.Data.PreAuthToken);Check(!changedState.Success&&changedState.Message.Contains("no está habilitada"),"Account rechecked after password step");
-    Console.WriteLine($"PASS: {checks} login/verification checks against isolated MySQL; all email captured in memory.");
+    await VerifyAsync(linked, Code(otherSetup.Secret, 1), 403);
+    Stop(api);
+    await StartAsync("APIUsuarios", apiPort, apiEnvironment);
+
+    string newChallenge = await PrepareAsync("nueva@test.invalid", true);
+    string badCode = InvalidCode(setup.Secret);
+    for (int i = 0; i < 5; i++) await VerifyAsync(newChallenge, badCode, 400);
+    await VerifyAsync(newChallenge, Code(setup.Secret), 429);
+    Check(await db.ExecuteScalarAsync<bool>("SELECT bloqueado_hasta > UTC_TIMESTAMP() FROM usuario_totp WHERE id_usuario=@newUser", new { newUser }),
+        "five failed codes trigger a persisted account lockout");
+    Console.WriteLine($"PASS: {checks} registration, gateway, TOTP, JWT and key persistence checks.");
+
+    async Task<JsonElement> RequestAsync(string method, string path, int expected, object? body = null, string? bearer = null)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        if (bearer is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        using var response = await http.SendAsync(request);
+        Check((int)response.StatusCode == expected, $"{method} {path} expected {expected}, got {(int)response.StatusCode}");
+        var text = await response.Content.ReadAsStringAsync();
+        if (text.Length == 0) return default;
+        using var doc = JsonDocument.Parse(text);
+        var data = doc.RootElement.TryGetProperty("data", out var value) ? value : default;
+        if (expected >= 400)
+            Check(data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("access_token", out _), "rejection does not issue JWT");
+        return data.ValueKind == JsonValueKind.Undefined ? default : data.Clone();
+    }
+
+    async Task<string> PrepareAsync(string correo, bool enabled)
+    {
+        var data = await RequestAsync("POST", "/api/login", 200, new { correo, password });
+        Check(data.GetProperty("authenticator_enabled").GetBoolean() == enabled &&
+            data.GetProperty("expires_in").GetInt32() == 300 && !data.TryGetProperty("access_token", out _),
+            "password grants a five-minute challenge with enrollment status");
+        return data.GetProperty("pre_auth_token").GetString()!;
+    }
+
+    async Task<(string Id, byte[] Secret)> EnrollAsync(string token)
+    {
+        var data = await RequestAsync("POST", "/api/login/autenticador/vincular", 200, new { pre_auth_token = token });
+        byte[] png = Convert.FromBase64String(data.GetProperty("qr_png").GetString()!);
+        Check(png.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71 }) && !data.TryGetProperty("access_token", out _),
+            "QR setup returns a PNG and no JWT");
+        return (data.GetProperty("id_vinculacion").GetString()!, Decode(data.GetProperty("secreto").GetString()!));
+    }
+
+    Task<JsonElement> ConfirmAsync(string token, string id, string codigo, int expected) =>
+        RequestAsync("POST", "/api/login/autenticador/confirmar", expected, new { pre_auth_token = token, id_vinculacion = id, codigo });
+
+    Task<JsonElement> VerifyAsync(string token, string codigo, int expected) =>
+        RequestAsync("POST", "/api/login/autenticador/verificar", expected, new { pre_auth_token = token, codigo });
+
+    void AssertJwt(JsonElement session, int user)
+    {
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(session.GetProperty("access_token").GetString());
+        Check(jwt.Subject == user.ToString() && jwt.Claims.Any(c => c.Value == "USUARIO"), "JWT retains actor and database role");
+    }
 }
 finally
 {
-    if(!Regex.IsMatch(database,@"^ninehalo_login_verify_[a-f0-9]{32}$"))throw new InvalidOperationException("Invalid cleanup database.");
-    await admin.ExecuteAsync($"DROP DATABASE IF EXISTS `{database}`");
+    foreach (var process in processes) Stop(process);
+    await admin.ExecuteAsync($"DROP DATABASE `{database}`");
 }
 
-sealed class CapturedEmail : IEmailService
+void Check(bool condition, string description)
 {
-    public List<(string Code,string Purpose)> Messages {get;}=[];
-    public bool FailNext {get;set;}
-    public Task SendVerificationCodeAsync(string destinatario,string codigo,string proposito,CancellationToken cancellationToken=default)
+    if (!condition) throw new InvalidOperationException(description);
+    checks++;
+}
+
+async Task<Process> StartAsync(string app, int port, Dictionary<string, string> environment)
+{
+    var start = new ProcessStartInfo("dotnet")
     {
-        if(FailNext){FailNext=false;throw new IOException("Simulated email delivery failure.");}
-        Messages.Add((codigo,proposito));return Task.CompletedTask;
+        WorkingDirectory = Path.Combine(root, app), UseShellExecute = false, CreateNoWindow = true,
+        RedirectStandardOutput = true, RedirectStandardError = true
+    };
+    start.ArgumentList.Add(Path.Combine(root, app, "bin", "Debug", "net10.0", app + ".dll"));
+    start.Environment["ASPNETCORE_URLS"] = $"http://127.0.0.1:{port}";
+    start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+    foreach (var (key, value) in environment) start.Environment[key] = value;
+    var process = Process.Start(start)!;
+    processes.Add(process);
+    var errors = process.StandardError.ReadToEndAsync();
+    var output = process.StandardOutput.ReadToEndAsync();
+    using var probe = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };
+    for (int i = 0; i < 100 && !process.HasExited; i++)
+    {
+        try
+        {
+            using var response = await probe.GetAsync($"http://127.0.0.1:{port}/health-probe");
+            return process;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { await Task.Delay(100); }
     }
+    throw new InvalidOperationException($"Could not start {app}. " + (process.HasExited ? await errors + await output : ""));
+}
+
+void Stop(Process process)
+{
+    if (!process.HasExited) { process.Kill(entireProcessTree: true); process.WaitForExit(); }
+}
+
+static string Code(byte[] secret, int offset = 0) =>
+    TotpAlgorithm.GenerateCode(secret, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30 + offset);
+
+static string InvalidCode(byte[] secret)
+{
+    var codes = Enumerable.Range(-2, 5).Select(step => Code(secret, step)).ToHashSet();
+    return Enumerable.Range(0, 10).Select(i => i.ToString("D6")).First(code => !codes.Contains(code));
+}
+
+static byte[] Decode(string base32)
+{
+    const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    int bits = 0, buffer = 0;
+    var bytes = new List<byte>();
+    foreach (char c in base32)
+    {
+        buffer = (buffer << 5) | alphabet.IndexOf(c);
+        bits += 5;
+        if (bits >= 8) { bits -= 8; bytes.Add((byte)(buffer >> bits)); }
+    }
+    return bytes.ToArray();
 }

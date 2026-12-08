@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NineHalo</title>
+    <script>
+      try {
+        if (JSON.parse(localStorage.getItem('ninehalo.accessibility'))?.reduceMotion === true) {
+          document.documentElement.setAttribute('data-reduce-motion', '')
+        }
+      } catch {}
+    </script>
+    <style>.startup-screen{z-index:2000;background:#0b192b;place-items:center;display:grid;position:fixed;inset:0}.startup-screen__mark{isolation:isolate;place-items:center;width:8rem;height:8rem;display:grid;position:relative}.startup-screen__mark:before{z-index:-1;content:"";border:1px solid #ffffffbf;border-radius:50%;animation:2s ease-in-out infinite alternate startup-breathe;position:absolute;inset:0;box-shadow:0 0 1.5rem .35rem #ffffff80}.startup-screen__mark img{object-fit:contain;width:6rem;height:6rem}@keyframes startup-breathe{0%{opacity:.4;transform:scale(.94)}to{opacity:1;transform:scale(1.16)}}@media (prefers-reduced-motion:reduce){.startup-screen__mark:before{animation:none}}:root[data-reduce-motion] .startup-screen__mark:before{animation:none}</style>
+    <script type="module" crossorigin src="/assets/index-COCEVr6-.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Cwb0aKjr.css">
+  <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js" defer></script></head>
+  <body>
+    <div class="startup-screen" id="startup-screen" role="status" aria-label="Cargando NineHalo">
+      <span class="startup-screen__mark">
+        <img src="data:image/webp;base64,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" width="96" height="96" alt="" />
+      </span>
+    </div>
+    <div id="app" inert></div>
+    <noscript>
+      <style>.startup-screen{display:none}</style>
+      <p>Activa JavaScript para abrir NineHalo.</p>
+    </noscript>
+  </body>
+</html>

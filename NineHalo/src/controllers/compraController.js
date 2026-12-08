@@ -9,7 +9,7 @@ import { conectarPayPal } from './paypalController.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
 import { renderCompra, renderCompraState } from '../views/pages/compras/formularioCompraView.js'
 import { hasValidSession, getSessionUserId } from '../services/sessionService.js'
-import { getCheckout, markCheckoutSent, completeCheckout, setCheckoutPayment, releaseCheckout, setCheckoutCoupon, syncCheckoutPayment, clearCancelledCheckout } from '../services/carritoService.js'
+import { getCheckout, markCheckoutSent, completeCheckout, setCheckoutPayment, releaseCheckout, syncCheckoutPayment, clearCancelledCheckout } from '../services/carritoService.js'
 import { registrarPedidoCarrito, confirmarPagoPedido, consultarEstadoPago, cancelarPedido } from '../services/pedidoService.js'
 import { detectarTarjeta, pagarPedido } from '../services/bancoService.js'
 import { renderCarritoState } from '../views/pages/compras/carritoView.js'
@@ -46,13 +46,8 @@ export function compraController(rootElement, navigate, method = null) {
   }catch(error){
     if(!marker.isConnected||getSessionUserId()!==actor)return
     if(error.rechazado)releaseCheckout(checkout.clave_operacion)
-    rootElement.innerHTML=renderMainLayout(renderCompraState('Revisa tu pedido',error.message,{retry:!error.cuponRechazado}))
+    rootElement.innerHTML=renderMainLayout(renderCompraState('Revisa tu pedido',error.message,{retry:true}))
     rootElement.querySelector('[data-purchase-retry]')?.addEventListener('click',render)
-    if(error.cuponRechazado&&!getCheckout()?.registrado){
-      const button=document.createElement('button');button.type='button';button.className='btn btn-primary';button.textContent='Continuar sin cupón'
-      button.addEventListener('click',()=>{releaseCheckout(checkout.clave_operacion);setCheckoutCoupon(checkout.clave_operacion,null);render()})
-      rootElement.querySelector('.card-body').append(button)
-    }
     return
   }
   if(!method || (checkout.pago?.metodo && checkout.pago.metodo!==method)){
@@ -66,7 +61,8 @@ export function compraController(rootElement, navigate, method = null) {
     const host=rootElement.querySelector('.checkout-mobile-screen')||rootElement
     const area=document.createElement('section');area.className='my-4';area.setAttribute('aria-label','Cancelar pedido')
     const button=document.createElement('button');button.type='button';button.className='btn btn-outline-danger w-100';button.textContent='Cancelar pedido';button.dataset.cancelOrder=''
-    button.disabled=checkout.pago_servidor?.cancelable!==true||Boolean(checkout.pago)
+    button.disabled = checkout.pago_servidor?.cancelable !== true ||
+      (Boolean(checkout.pago) && checkout.pago_servidor?.metodo !== 'paypal')
     const feedback=document.createElement('p');feedback.className='small mt-2';feedback.setAttribute('role','status')
     if(button.disabled)feedback.textContent=checkout.pago_servidor?.estado==='LEGADO'?'Este pedido es anterior al registro de intentos. Contacta al banco o soporte con la clave '+checkout.clave_operacion+' para verificar si hubo un cobro. No realices otro pago.':'Hay un pago activo, incierto o confirmado. Revisa su resultado antes de cancelar. Usa la clave '+checkout.clave_operacion+' al consultar con soporte.'
     let confirming=false
@@ -126,10 +122,24 @@ export function compraController(rootElement, navigate, method = null) {
   const paypal=conectarPayPal({form,checkout,submit,isCurrent,
     getPayment:()=>pago,
     setPayment:payment=>{if(isCurrent()){setCheckoutPayment(checkout.clave_operacion,payment);pago=payment}},
-    setBusy:value=>{submitting=value},
+    setBusy:value=>{
+      submitting=value
+      if(value)rootElement.querySelector('[data-cancel-order]').disabled=true
+    },
     showError:showFailure,
     beforeCreate:prepareInvoice,
-    onSuccess:showSuccess
+    onSuccess:showSuccess,
+    refreshCancellation:async()=>{
+      const cancel=rootElement.querySelector('[data-cancel-order]')
+      try{
+        const state=await consultarEstadoPago(checkout.clave_operacion)
+        if(!isCurrent()||submitting)return false
+        checkout=syncCheckoutPayment(checkout.clave_operacion,state)
+        cancel.disabled=state.cancelable!==true
+        if(!cancel.disabled)cancel.nextElementSibling.textContent=''
+        return !cancel.disabled
+      }catch{return false}
+    }
   })
   form.addEventListener('change',()=>{
    for(const fields of form.querySelectorAll('[data-payment-fields]')){

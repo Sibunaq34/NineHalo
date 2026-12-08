@@ -16,7 +16,6 @@ namespace APINineHalo.Endpoints
 
             app.MapPost("/api/registro", async (
                 IUsuarioService usuarioService,
-                ILoginService loginService,
                 RegisterRequest request) =>
             {
                 var (success, message, idUsuario) =
@@ -50,63 +49,18 @@ namespace APINineHalo.Endpoints
                         "No se recibió el identificador del usuario.");
                 }
 
-                var (codeSent, codeMessage, verification) =
-                    await loginService.SendRegistrationCodeAsync(
-                        idUsuario.Value
-                    );
-
-                // La cuenta ya existe aunque el correo falle.
                 return Results.Json(new
                 {
                     success = true,
-                    message = codeSent
-                        ? "Usuario registrado. " + codeMessage
-                        : "Usuario registrado, pero no se pudo " +
-                          "enviar el código de verificación.",
+                    message = "Cuenta creada. Inicia sesión para configurar Google Authenticator.",
                     data = new
                     {
                         id_usuario = idUsuario.Value,
-                        correo_verificado = false,
-                        codigo_enviado = codeSent,
-                        id_verificacion = verification?.IdVerificacion,
-                        expires_in = verification?.ExpiresIn
+                        correo_verificado = false
                     }
                 }, statusCode: StatusCodes.Status201Created);
             })
             .WithName("RegisterUser");
-
-            // =====================================
-            // VERIFICAR CORREO DEL REGISTRO
-            // =====================================
-
-            app.MapPost("/api/registro/verificar-codigo",
-                async (
-                    ILoginService service,
-                    VerifyLoginCodeRequest request) =>
-                {
-                    var (success, message) =
-                        await service.VerifyRegistrationCodeAsync(
-                            request
-                        );
-
-                    if (!success)
-                    {
-                        return Results.BadRequest(new
-                        {
-                            success = false,
-                            message,
-                            data = (object?)null
-                        });
-                    }
-
-                    return Results.Ok(new
-                    {
-                        success = true,
-                        message,
-                        data = (object?)null
-                    });
-                })
-                .WithName("VerifyRegistrationCode");
 
             // =====================================
             // INICIAR SESION
@@ -114,8 +68,9 @@ namespace APINineHalo.Endpoints
 
             app.MapPost("/api/login", async (
                 ILoginService service,
-                LoginRequest request) =>
+                LoginRequest request, HttpResponse response) =>
             {
+                response.Headers.CacheControl = "no-store";
                 if (request == null)
                 {
                     return Results.BadRequest(new
@@ -151,42 +106,6 @@ namespace APINineHalo.Endpoints
                 });
             })
             .WithName("Login");
-
-            // =====================================
-            // VERIFICAR CODIGO DEL LOGIN
-            // =====================================
-
-            app.MapPost("/api/login/verificar-codigo",
-                async (
-                    ILoginService service,
-                    VerifyLoginCodeRequest request) =>
-                {
-                    var (success, message, token) =
-                        await service.VerifyCodeAsync(request);
-
-                    if (!success)
-                    {
-                        return Results.BadRequest(new
-                        {
-                            success = false,
-                            message,
-                            data = (object?)null
-                        });
-                    }
-
-                    return Results.Ok(new
-                    {
-                        success = true,
-                        message,
-                        data = new
-                        {
-                            access_token = token,
-                            token_type = "Bearer",
-                            expires_in = 900
-                        }
-                    });
-                })
-                .WithName("VerifyLoginCode");
 
             // =====================================
             // CAMBIAR CONTRASEÑA
@@ -241,47 +160,6 @@ namespace APINineHalo.Endpoints
                 })
                 .RequireAuthorization()
                 .WithName("ChangePassword");
-
-
-            app.MapPost("/api/login/enviar-codigo",
-                async (
-                    ILoginService service,
-                    SendLoginCodeRequest request) =>
-                {
-                    if (request == null ||
-                        string.IsNullOrWhiteSpace(request.PreAuthToken))
-                    {
-                        return Results.BadRequest(new
-                        {
-                            success = false,
-                            message = "Falta el token temporal."
-                        });
-                    }
-
-                    var (success, message, data) =
-                        await service.SendLoginCodeAsync(
-                            request.PreAuthToken
-                        );
-
-                    if (!success)
-                    {
-                        return Results.BadRequest(new
-                        {
-                            success = false,
-                            message,
-                            data = (object?)null
-                        });
-                    }
-
-                    return Results.Ok(new
-                    {
-                        success = true,
-                        message,
-                        data
-                    });
-                })
-                .WithName("SendLoginCode");
-
         }
     }
 }

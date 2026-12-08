@@ -9,7 +9,7 @@ export function confirmarCancelacionPedido(trigger) {
     element.setAttribute('aria-describedby', 'cancel-order-description')
     element.innerHTML = `<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
       <div class="modal-header"><h2 class="modal-title fs-5" id="cancel-order-title">¿Cancelar el pedido?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-      <div class="modal-body"><p id="cancel-order-description" class="mb-0">Las licencias permanecerán en tu carrito y se liberará el cupón reservado.</p></div>
+      <div class="modal-body"><p id="cancel-order-description" class="mb-0">Las licencias permanecerán en tu carrito.</p></div>
       <div class="modal-footer"><button type="button" class="btn btn-primary btn-primary-action" data-bs-dismiss="modal" data-keep-order>Seguir con mi compra</button><button type="button" class="btn btn-outline-danger" data-confirm-cancel>Sí, cancelar pedido</button></div>
     </div></div>`
     document.body.append(element)

@@ -34,7 +34,7 @@ export function authenticatorController(root,navigate){
         if(alive())await render('Google Authenticator activado. Para iniciar sesión con la app, espera al siguiente código nuevo.')
       }else if(form.matches('[data-authenticator-disable]')){
         await disableAuthenticator(status.id_vinculacion,form.elements.password.value,form.elements.codigo.value.trim())
-        form.reset();if(alive())await render('Google Authenticator desactivado. Puedes seguir usando el código por correo.')
+        form.reset();if(alive())await render('Google Authenticator desactivado. Vuelve a vincular una app antes de tu próximo inicio de sesión.')
       }
     }catch(error){failure(error)}finally{busy=false;if(button.isConnected)button.disabled=false}
   }

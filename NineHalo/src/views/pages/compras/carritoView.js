@@ -25,7 +25,7 @@ export function renderCarritoState(title, message, {
             <section class="card cart-state">
               <div class="card-body"><i class="bi ${login?'bi-person-lock':empty?'bi-cart':'bi-info-circle'}" aria-hidden="true"></i>
                   <h2>${escapeHtml(title)}</h2>
-                  <p>${escapeHtml(message)}</p>${login?'<a class="btn btn-primary btn-primary-action" href="/login" data-link>Iniciar sesión</a><a class="btn btn-link" href="/registrar" data-link>Crear cuenta</a>':retry?'<button class="btn btn-outline-primary" type="button" data-cart-retry>Intentar de nuevo</button><a href="/compra" data-link class="button-icon login-back" aria-label="Volver al formulario de compra"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>':'<a class="btn btn-primary btn-primary-action" href="/" data-link>Ver licencias</a>'}
+                  <p>${escapeHtml(message)}</p>${login?'<a class="btn btn-primary btn-primary-action" href="/login" data-link>Iniciar sesión</a><a class="btn btn-link" href="/registrar" data-link>Crear cuenta</a>':retry?'<button class="btn btn-outline-primary" type="button" data-cart-retry>Intentar de nuevo</button><a href="/compra" data-link class="button-icon login-back" aria-label="Volver al formulario de compra"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>':'<a class="btn btn-primary btn-primary-action" href="/#licencias-catalogo" data-link>Explorar el catálogo</a>'}
               </div>
             </section>
              </main>`
@@ -36,7 +36,7 @@ export function renderCarrito(items,licenses,{pending=false,checkout=null}={}) {
   const rows=items.map(item=>({...item,license:catalog.get(item.id_licencia)}))
   const available=rows.every(item=>item.license)
   const total=orderTotal(rows.filter(item=>item.license).map(item=>({...item,precio_unitario:item.license.precio})))
-  const summary=checkout?.resumen_pedido||checkout?.previsualizacion
+  const summary=checkout?.resumen_pedido
   const units=items.reduce((sum,item)=>sum+item.cantidad,0)
   return `
         <main class="container cart-screen py-4 py-md-5" data-cart-screen>
@@ -79,13 +79,12 @@ export function renderCarrito(items,licenses,{pending=false,checkout=null}={}) {
                         <span>Licencias</span>
                         <strong>${units}</strong>
                     </div>
-                    <div><span>Subtotal</span><strong>${formatDolares(summary?.subtotal??total)}</strong></div>
-                    <div><span>Descuento</span><strong>−${formatDolares(summary?.descuento??0)}</strong></div>
+                    ${summary?.descuento>0?`<div><span>Subtotal</span><strong>${formatDolares(summary?.subtotal??total)}</strong></div>
+                    <div><span>Descuento</span><strong>−${formatDolares(summary.descuento)}</strong></div>` : ''}
                     <div class="cart-summary__total">
                         <span>Total</span>
                         <strong>${formatDolares(summary?.total??total)}</strong>
                     </div>
-                <section class="mt-3" aria-label="Cupón de descuento"><label class="form-label" for="cart-coupon">Código de descuento</label><div class="input-group"><input class="form-control" id="cart-coupon" data-coupon-code maxlength="32" autocomplete="off" autocapitalize="characters" value="${escapeHtml(checkout?.cupon||'')}" ${pending?'disabled':''}><button type="button" class="btn btn-outline-primary" data-coupon-apply ${pending?'disabled':''}>Aplicar</button></div>${checkout?.cupon?`<p class="small mt-2">Cupón ${escapeHtml(checkout.cupon)} aplicado</p><button type="button" class="btn btn-link" data-coupon-remove ${pending?'disabled':''}>Quitar cupón</button>`:''}</section>
                 <p>Precios en dólares estadounidenses. Podrás revisar el pedido en el siguiente paso.</p>
                 <button class="btn btn-primary btn-primary-action" type="button" data-cart-checkout ${!available&&!pending?'disabled':''}>${pending?'Consultar pedido':'Finalizar compra'} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
                  ${!available?'<p class="text-danger">Quita las licencias no disponibles para continuar.</p>':''}

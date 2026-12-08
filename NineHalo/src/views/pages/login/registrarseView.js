@@ -8,7 +8,7 @@ export function renderRegistrar() {
       </a>
       <header class="auth-heading registro-heading">
         <h1 class="auth-title">Crear Cuenta</h1>
-        <p class="auth-description">Completa los campos para crear tu cuenta. Te enviaremos un código para verificar tu correo electrónico.</p>
+        <p class="auth-description">Completa los campos para crear tu cuenta. En el primer inicio de sesión configurarás Google Authenticator.</p>
       </header>
       <section class="card auth-card registro-card" aria-label="Formulario de registro">
         <div class="card-body auth-card__body">
@@ -17,21 +17,21 @@ export function renderRegistrar() {
             <div class="mb-3 auth-fields">
               <label class="form-label" for="id">Identificación</label>
               <input type="text" class="form-control" id="id" name="id" placeholder="Identificación"
-                inputmode="numeric" autocomplete="off" maxlength="9" required aria-describedby="id-error tse-status">
-              <div class="invalid-feedback" id="id-error"></div><p id="tse-status" role="status" aria-live="polite" hidden></p>
+                inputmode="numeric" pattern="[0-9]{9}" autocomplete="off" maxlength="9" required aria-describedby="id-error">
+              <div class="invalid-feedback" id="id-error"></div>
 
               <label class="form-label" for="nombre">Nombre</label>
               <input class="form-control" type="text" id="nombre" name="nombre" placeholder="Nombre"
-                readonly maxlength="100" autocomplete="given-name" required aria-describedby="nombre-error">
+                maxlength="100" autocomplete="given-name" required aria-describedby="nombre-error">
               <div class="invalid-feedback" id="nombre-error"></div>
 
               <label class="form-label" for="apellidos">Apellidos</label>
               <input class="form-control" type="text" id="apellidos" name="apellidos" placeholder="Apellidos"
-                readonly maxlength="100" autocomplete="family-name" required aria-describedby="apellidos-error">
+                maxlength="100" autocomplete="family-name" required aria-describedby="apellidos-error">
               <div class="invalid-feedback" id="apellidos-error"></div>
 
               <label class="form-label" for="telefono">Teléfono</label>
-              <input class="form-control" type="text" inputmode="numeric" id="telefono" name="telefono"
+              <input class="form-control" type="text" inputmode="numeric" pattern="[0-9]+" id="telefono" name="telefono"
                 placeholder="Teléfono" maxlength="20" autocomplete="tel" required aria-describedby="telefono-error">
               <div class="invalid-feedback" id="telefono-error"></div>
 

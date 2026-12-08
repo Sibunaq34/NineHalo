@@ -18,6 +18,10 @@ export function createRouter({ rootElement, routes, fallback = '/' }) {
 
     try {
       await render()
+      if (current === generation && window.location.hash) {
+        const target = document.getElementById(window.location.hash.slice(1))
+        if (target && rootElement.contains(target)) target.scrollIntoView({ block: 'start' })
+      }
     } catch (error) {
       if (current !== generation) return
       console.error('No se pudo cargar la pantalla:', error)
@@ -40,7 +44,7 @@ export function createRouter({ rootElement, routes, fallback = '/' }) {
     if (destination.origin !== window.location.origin) return
 
     event.preventDefault()
-    window.history.pushState({}, '', destination.pathname)
+    window.history.pushState({}, '', destination.pathname + destination.hash)
     renderRoute(destination.pathname)
   }
 
@@ -49,8 +53,8 @@ export function createRouter({ rootElement, routes, fallback = '/' }) {
 
   return {
     render: () => renderRoute(),
-    navigate(pathname) {
-      window.history.pushState({}, '', pathname)
+    navigate(pathname, state = {}) {
+      window.history.pushState(state, '', pathname)
       renderRoute(pathname)
     },
   }

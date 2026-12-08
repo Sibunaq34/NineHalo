@@ -1,0 +1,1 @@
+import{u as e}from"./index-COCEVr6-.js";function t(t,n=`Volver`){return`<a class="button-icon login-back" href="${e(t)}" data-link aria-label="${e(n)}" title="${e(n)}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>`}export{t};

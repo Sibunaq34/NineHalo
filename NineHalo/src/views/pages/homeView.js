@@ -1,13 +1,22 @@
 import haloImage from '../../assets/images/halo-90.webp'
 import '../../assets/css/homeView.css'
 import { escapeHtml, formatDolares } from '../../utils/licenseUtils.js'
+import { renderLicenseDescription } from '../components/licenseDescription.js'
 
 export function renderHomeView(data, licenseState = {}) {
+  const darkMode = document.documentElement.dataset.bsTheme === 'dark'
   return `
     <main class="container home-screen py-3 py-md-5">
-      <h1 class="app-brand">
-        <img class="app-brand__icon" src="${haloImage}" alt="" width="45" height="45"> Nine Halo
-      </h1>
+      <header class="app-brand-header">
+        <h1 class="app-brand">
+          <img class="app-brand__icon" src="${haloImage}" alt="" width="45" height="45"> Nine Halo
+        </h1>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Modo oscuro" aria-pressed="${darkMode}">
+          <span class="theme-toggle__icon" aria-hidden="true">
+            <i class="bi bi-moon-stars-fill"></i><i class="bi bi-sun-fill"></i>
+          </span>
+        </button>
+      </header>
 
       <div class="row justify-content-center">
         <div class="col-12 col-lg-9 col-xl-8">
@@ -43,7 +52,7 @@ export function renderHomeView(data, licenseState = {}) {
                   </a>
                 </div>
 
-            <section class="licencias-section" aria-labelledby="licencias-title">
+            <div class="licencias-section">
             <div class="Noticias">
                 <h2><i class="bi bi-megaphone"></i>¿Qué hay de nuevo?</h2>
                 <p>¿Ya está disponible la nueva actualización 1.5, con esto mejoras de rendimiento y mejoras para el kernel de Linux 7.0. Ahora dectecta nuevos cheats que utilizan hypervisor y otras correcciones...</p>
@@ -56,9 +65,9 @@ export function renderHomeView(data, licenseState = {}) {
                   Más información
                 </a>
             </div>
-              <h2 id="licencias-title" class="licencias-title">Licencias</h2><div data-cart-feedback tabindex="-1" role="status" aria-live="polite" hidden></div>
-              ${renderLicenseState(licenseState)}
-            </section>
+              ${renderLicenseCatalog(licenseState)}
+            </div>
+            </div>
           </section>
         </div>
       </div>
@@ -66,6 +75,15 @@ export function renderHomeView(data, licenseState = {}) {
   `
 }
 
+function renderLicenseCatalog(licenseState) {
+  return `
+    <section id="licencias-catalogo" aria-labelledby="licencias-title">
+      <h2 id="licencias-title" class="licencias-title">Licencias</h2>
+      <div data-cart-feedback tabindex="-1" role="status" aria-live="polite" hidden></div>
+      ${renderLicenseState(licenseState)}
+    </section>
+  `
+}
 
 function renderLicenseState({
                               status = 'loading',
@@ -120,22 +138,7 @@ function renderLicenseState({
         ${formatDolares(license.precio)}
       </p>
 
-      <p>Incluye:</p>
-
-      ${license.detalles.length
-      ? `
-          <ul>
-            ${license.detalles.map((detail) => `
-              <li>${escapeHtml(detail)}</li>
-            `).join('')}
-          </ul>
-        `
-      : `
-          <p class="text-muted">
-            No hay detalles disponibles para este plan.
-          </p>
-        `
-  }
+      ${renderLicenseDescription(license.descripcion)}
 
       <div class="compra">
         <button

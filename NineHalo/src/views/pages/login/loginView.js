@@ -14,8 +14,8 @@ export function renderLoginView() {
         <div class="card-body auth-card__body">
           <form class="login-form" data-login-form>
             <div class="auth-fields">
-              <input type="email" class="form-control" id="correo" placeholder="Correo Electronico *">
-              <input type="password" class="form-control" id="contrasena" placeholder="Contraseña *">
+              <input type="email" class="form-control" id="correo" autocomplete="username" maxlength="150" required placeholder="Correo electrónico *">
+              <input type="password" class="form-control" id="contrasena" autocomplete="current-password" required placeholder="Contraseña *">
             </div>
             <button class="button-icon auth-submit" type="submit">Continuar</button>
             <p class="text-center"><a href="/recuperar-contrasena" data-link>Olvidé mi contraseña</a></p>

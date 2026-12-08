@@ -1,5 +1,3 @@
-import { previsualizarCupon } from '../services/cuponService.js'
-import { setCheckoutCoupon } from '../services/carritoService.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
 import { getLicencias } from '../services/licenciaService.js'
 import { hasValidSession } from '../services/sessionService.js'
@@ -27,26 +25,11 @@ export function carritoController(rootElement,navigate) {
     rootElement.innerHTML=renderMainLayout(renderCarrito(items,licenses,{pending:Boolean(getCheckout()?.enviado),checkout:getCheckout()}))
     const screen=rootElement.querySelector('[data-cart-screen]')
     if(message){const notice=screen.querySelector('[data-cart-feedback]');notice.textContent=message;notice.className=`alert alert-${error?'warning':'success'}`}
-    screen.addEventListener('click',async event=>{
+    screen.addEventListener('click',event=>{
       if(!authenticated())return
       const plus=event.target.closest('[data-cart-plus]'),minus=event.target.closest('[data-cart-minus]'),remove=event.target.closest('[data-cart-remove]')
       try {
-        if(event.target.closest('[data-coupon-remove]')){setCheckoutCoupon(getCheckout().clave_operacion,null);paint('Cupón eliminado. Puedes continuar con el precio normal.');return}
-        if(event.target.closest('[data-coupon-apply]')){
-          const code=screen.querySelector('[data-coupon-code]').value.trim().toUpperCase()
-          if(!code){paint('Ingresa un código de descuento.',true);return}
-          const checkout=prepareCheckout(licenses), request=++generation
-          setCheckoutCoupon(checkout.clave_operacion,null)
-          screen.querySelector('[data-coupon-apply]').disabled=true
-          screen.querySelector('[data-cart-checkout]').disabled=true
-          try{
-            const preview=await previsualizarCupon(code,checkout.items)
-            if(request!==generation||!screen.isConnected||!authenticated())return
-            setCheckoutCoupon(checkout.clave_operacion,code,preview);paint('Cupón aplicado. El importe definitivo se confirma al registrar el pedido.')
-          }catch(error){if(request===generation&&screen.isConnected&&authenticated())paint(error.message,true)}
-          return
-        }
-        if(plus||minus){const id=Number((plus||minus).dataset[plus?'cartPlus':'cartMinus']);const current=getCart().find(item=>item.id_licencia===id);setCartQuantity(id,current.cantidad+(plus?1:-1));paint('Cantidad actualizada. Si usabas un cupón, aplícalo nuevamente.');rootElement.querySelector(`[data-cart-${plus?'plus':'minus'}="${id}"]`)?.focus();return}
+        if(plus||minus){const id=Number((plus||minus).dataset[plus?'cartPlus':'cartMinus']);const current=getCart().find(item=>item.id_licencia===id);setCartQuantity(id,current.cantidad+(plus?1:-1));paint('Cantidad actualizada.');rootElement.querySelector(`[data-cart-${plus?'plus':'minus'}="${id}"]`)?.focus();return}
         if(remove){removeFromCart(Number(remove.dataset.cartRemove));paint('Licencia eliminada del carrito.');return}
         if(event.target.closest('[data-cart-checkout]')){prepareCheckout(licenses);navigate('/compra')}
       }catch(error){paint(error.message,true)}

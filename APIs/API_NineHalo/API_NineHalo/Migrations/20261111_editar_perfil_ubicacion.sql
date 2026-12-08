@@ -1,3 +1,5 @@
+DELIMITER $$
+
 CREATE PROCEDURE sp_editar_perfil(
  IN p_actor INT UNSIGNED, IN p_usuario INT UNSIGNED,
  IN p_nombre VARCHAR(100), IN p_apellidos VARCHAR(100), IN p_telefono VARCHAR(20),
@@ -37,7 +39,7 @@ BEGIN
    JOIN provincias pr ON pr.id_provincia=c.id_provincia
    JOIN pais pa ON pa.id_pais=pr.id_pais
    WHERE d.id_distrito=p_id_distrito AND c.id_canton=p_id_canton
-     AND pr.id_provincia=p_id_provincia AND pa.id_pais=p_id_pais FOR SHARE;
+     AND pr.id_provincia=p_id_provincia AND pa.id_pais=p_id_pais LOCK IN SHARE MODE;
    IF v_distrito IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Ubicación geográfica inválida'; END IF;
  END IF;
  UPDATE usuario SET correo=LOWER(TRIM(p_correo)),
@@ -47,4 +49,6 @@ BEGIN
    id_distrito=IF(v_ubicacion,v_distrito,id_distrito) WHERE id_persona=v_persona;
  CALL sp_registrar_bitacora(p_actor,'PERFIL_EDITADO','usuario');
  COMMIT;
-END;
+END$$
+
+DELIMITER ;

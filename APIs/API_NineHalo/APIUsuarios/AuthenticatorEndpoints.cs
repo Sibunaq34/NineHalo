@@ -31,14 +31,20 @@ public static class AuthenticatorEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
-        login.MapPost("/estado", async (VerifyAuthenticatorRequest request, AuthenticatorService service) =>
-            Results.Ok(new { success = true, data = await service.LoginStatusAsync(request.Pre_Auth_Token) }));
+        login.MapPost("/vincular", async (AuthenticatorLoginRequest request, AuthenticatorService service) =>
+            Results.Ok(new { success = true, data = await service.BeginLoginAsync(request) }));
+        login.MapPost("/confirmar", async (ConfirmAuthenticatorLoginRequest request, ILoginService service) =>
+            LoginResponse(await service.ConfirmAuthenticatorAsync(request)));
         login.MapPost("/verificar", async (VerifyAuthenticatorRequest request, ILoginService service) =>
-        {
-            var (success, message, token) = await service.VerifyAuthenticatorAsync(request);
-            return success ? Results.Ok(new { success, message, data = new { access_token = token, token_type = "Bearer", expires_in = 900 } })
-                : Results.Json(new { success, message, data = (object?)null }, statusCode: 400);
-        });
+            LoginResponse(await service.VerifyAuthenticatorAsync(request)));
     }
+
+    private static IResult LoginResponse((bool Success, string Message, string? AccessToken) result)
+    {
+        var (success, message, token) = result;
+        return success ? Results.Ok(new { success, message, data = new { access_token = token, token_type = "Bearer", expires_in = 900 } })
+            : Results.Json(new { success, message, data = (object?)null }, statusCode: 400);
+    }
+
     private static IResult CheckResponse(TotpCheck result) => Results.Json(new { success = result.Success, message = result.Message, data = (object?)null }, statusCode: result.Status);
 }

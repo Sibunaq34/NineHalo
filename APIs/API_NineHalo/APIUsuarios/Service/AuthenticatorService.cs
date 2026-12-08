@@ -15,7 +15,7 @@ public class AuthenticatorService(
     private async Task<UserAuthEntity> AccountAsync(int user)
     {
         var account = await users.GetUserByIdAsync(user);
-        if (account is null || account.Estado != "ACTIVO" || !account.Correo_Verificado)
+        if (account is null || account.Estado != "ACTIVO")
             throw new AuthenticatorException("La cuenta no está habilitada para esta operación.", 403);
         return account;
     }
@@ -33,13 +33,15 @@ public class AuthenticatorService(
         return account;
     }
 
-    private int PreAuthenticatedUser(string? token)
+    private LoginChallenge ReadChallenge(string? token, bool authenticatorEnabled)
     {
         if (string.IsNullOrWhiteSpace(token) || token.Length > 4096)
             throw new AuthenticatorException("La autorización temporal expiró o es inválida. Inicia sesión nuevamente.", 401);
         try
         {
-            if (int.TryParse(preAuth.Unprotect(token), out int user) && user > 0) return user;
+            var challenge = preAuth.Unprotect(token);
+            if (challenge is { UserId: > 0 } && (challenge.EnrollmentId is not null) == authenticatorEnabled)
+                return challenge;
         }
         catch (CryptographicException) { }
         throw new AuthenticatorException("La autorización temporal expiró o es inválida. Inicia sesión nuevamente.", 401);
@@ -52,16 +54,26 @@ public class AuthenticatorService(
         return new(state?.Habilitado == true, state?.Habilitado == true ? state.Id_Vinculacion : null);
     }
 
-    public Task<AuthenticatorStatus> LoginStatusAsync(string token) => StatusAsync(PreAuthenticatedUser(token));
+    public async Task<AuthenticatorSetup> BeginLoginAsync(AuthenticatorLoginRequest request)
+    {
+        var challenge = ReadChallenge(request.Pre_Auth_Token, authenticatorEnabled: false);
+        var account = await AccountAsync(challenge.UserId);
+        return await BeginSetupAsync(challenge.UserId, account.Correo, challenge.PasswordHash);
+    }
 
     public async Task<AuthenticatorSetup> BeginAsync(int user, string password)
     {
         var account = await PasswordAsync(user, password);
+        return await BeginSetupAsync(user, account.Correo, account.Password_Hash);
+    }
+
+    private async Task<AuthenticatorSetup> BeginSetupAsync(int user, string email, string passwordHash)
+    {
         byte[] secret = RandomNumberGenerator.GetBytes(20);
         try
         {
             string manual = TotpAlgorithm.Base32(secret);
-            string uri = $"otpauth://totp/NineHalo:{Uri.EscapeDataString(account.Correo)}?secret={manual}&issuer=NineHalo&algorithm=SHA1&digits=6&period=30";
+            string uri = $"otpauth://totp/NineHalo:{Uri.EscapeDataString(email)}?secret={manual}&issuer=NineHalo&algorithm=SHA1&digits=6&period=30";
             string image = Convert.ToBase64String(PngByteQRCodeHelper.GetQRCode(uri, QRCodeGenerator.ECCLevel.Q, 8));
             string id = Guid.NewGuid().ToString();
             string encrypted = SecretProtector(user).Protect(Convert.ToBase64String(secret));
@@ -69,10 +81,13 @@ public class AuthenticatorService(
             {
                 if (state?.Habilitado == true)
                     throw new AuthenticatorException("Google Authenticator ya está activado. Desactívalo antes de vincular otra app.", 409);
+                if (state?.Bloqueado_Hasta > clock.GetUtcNow().UtcDateTime)
+                    throw new AuthenticatorException("Demasiados intentos. Espera cinco minutos antes de volver a intentar.", 429);
                 var pending = new TotpRecord { Id_Usuario = user, Id_Vinculacion = id, Secreto_Protegido = encrypted,
-                    Pendiente_Expira_En = clock.GetUtcNow().UtcDateTime.AddMinutes(10) };
+                    Pendiente_Expira_En = clock.GetUtcNow().UtcDateTime.AddMinutes(10),
+                    Fallos = state is { Bloqueado_Hasta: null } ? state.Fallos : 0 };
                 return new(new(id, manual, image, 600), pending, "TOTP_VINCULACION_INICIADA");
-            }, account.Password_Hash);
+            }, passwordHash);
         }
         finally { CryptographicOperations.ZeroMemory(secret); }
     }
@@ -83,7 +98,12 @@ public class AuthenticatorService(
         if (state.Bloqueado_Hasta > now)
             return new(false, "Demasiados intentos. Espera cinco minutos antes de volver a intentar.", Status: 429);
         if (state.Bloqueado_Hasta.HasValue) { state.Fallos = 0; state.Bloqueado_Hasta = null; }
-        byte[] secret = Convert.FromBase64String(SecretProtector(user).Unprotect(state.Secreto_Protegido));
+        byte[] secret;
+        try { secret = Convert.FromBase64String(SecretProtector(user).Unprotect(state.Secreto_Protegido)); }
+        catch (CryptographicException)
+        {
+            throw new AuthenticatorException("No se pudo abrir la vinculación de Google Authenticator. Contacta con soporte.", 503);
+        }
         long? step;
         try { step = TotpAlgorithm.Match(secret, code, clock.GetUtcNow(), state.Ultimo_Paso); }
         finally { CryptographicOperations.ZeroMemory(secret); }
@@ -98,26 +118,37 @@ public class AuthenticatorService(
     }
 
     public Task<TotpCheck> ConfirmAsync(int user, AuthenticatorConfirmationRequest request) =>
+        ConfirmSetupAsync(user, request.Id_Vinculacion, request.Codigo);
+
+    public Task<TotpCheck> ConfirmLoginAsync(ConfirmAuthenticatorLoginRequest request)
+    {
+        var challenge = ReadChallenge(request.Pre_Auth_Token, authenticatorEnabled: false);
+        return ConfirmSetupAsync(challenge.UserId, request.Id_Vinculacion, request.Codigo, challenge.PasswordHash);
+    }
+
+    private Task<TotpCheck> ConfirmSetupAsync(int user, string id, string code, string? passwordHash = null) =>
         repository.ApplyAsync<TotpCheck>(user, state =>
         {
-            if (state is null || state.Id_Vinculacion != request.Id_Vinculacion || state.Habilitado ||
+            if (state is null || state.Id_Vinculacion != id || state.Habilitado ||
                 state.Pendiente_Expira_En is null || state.Pendiente_Expira_En <= clock.GetUtcNow().UtcDateTime)
                 throw new AuthenticatorException("La vinculación expiró o ya cambió. Comienza de nuevo.", 409);
-            var result = Check(state, user, request.Codigo);
+            var result = Check(state, user, code);
             if (!result.Success) return new(result, state);
             state.Habilitado = true; state.Pendiente_Expira_En = null;
             return new(new(true, "Google Authenticator activado.", user, 200), state, "TOTP_ACTIVADO");
-        });
+        }, passwordHash);
 
     public async Task<TotpCheck> VerifyLoginAsync(VerifyAuthenticatorRequest request)
     {
-        int user = PreAuthenticatedUser(request.Pre_Auth_Token);
+        var challenge = ReadChallenge(request.Pre_Auth_Token, authenticatorEnabled: true);
+        int user = challenge.UserId;
         return await repository.ApplyAsync<TotpCheck>(user, state =>
         {
-            if (state?.Habilitado != true) throw new AuthenticatorException("Google Authenticator no está activado en esta cuenta.");
+            if (state?.Habilitado != true || state.Id_Vinculacion != challenge.EnrollmentId)
+                throw new AuthenticatorException("La vinculación cambió. Inicia sesión nuevamente.", 409);
             var result = Check(state, user, request.Codigo);
             return new(result, state, result.Success ? "TOTP_LOGIN_VERIFICADO" : null);
-        });
+        }, challenge.PasswordHash);
     }
 
     // Recuperación demuestra posesión de la app sin exigir la contraseña olvidada.
@@ -139,7 +170,7 @@ public class AuthenticatorService(
                 throw new AuthenticatorException("La configuración cambió. Actualiza la página antes de continuar.", 409);
             var result = Check(state, user, request.Codigo);
             if (!result.Success) return new(result, state);
-            return new(new(true, "Google Authenticator desactivado. El acceso por correo sigue disponible.", user, 200), null, "TOTP_DESACTIVADO");
+            return new(new(true, "Google Authenticator desactivado. Vuelve a vincular una app antes de tu próximo inicio de sesión.", user, 200), null, "TOTP_DESACTIVADO");
         }, account.Password_Hash);
     }
 }

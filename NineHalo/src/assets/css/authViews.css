@@ -5,10 +5,10 @@
   min-height: 3.15rem;
   border-color: #d9e3eb;
   border-radius: 0.75rem;
-  color: #29445d;
+  color: var(--nh-text-primary);
 }
 .registro-ubicacion .form-select:focus {
-  border-color: #1769aa;
+  border-color: var(--nh-accent);
   box-shadow: 0 0 0 0.2rem rgb(23 105 170 / 16%);
 }
 /* Shared authentication styling follows the Home card and action palette. */
@@ -17,7 +17,7 @@
   max-width: 34rem;
   margin-inline: auto;
   padding: 1.5rem 1rem calc(2rem + env(safe-area-inset-bottom));
-  color: #29445d;
+  color: var(--nh-text-primary);
 }
 
 .auth-heading {
@@ -27,7 +27,7 @@
 
 .auth-title {
   margin: 0 0 0.5rem;
-  color: #17324d;
+  color: var(--nh-text-heading);
   font-size: clamp(1.65rem, 6vw, 2rem);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -36,7 +36,7 @@
 
 .auth-description {
   margin: 0;
-  color: #607184;
+  color: var(--nh-text-secondary);
   font-size: 1rem;
   line-height: 1.6;
 }
@@ -45,7 +45,7 @@
   overflow: hidden;
   border: 1px solid #e5edf4;
   border-radius: 1.25rem;
-  background: #fff;
+  background: var(--nh-surface);
   box-shadow: 0 0.75rem 2rem rgb(24 55 82 / 8%);
 }
 
@@ -64,8 +64,8 @@
   padding: 0.75rem 0.9rem;
   border: 1px solid #d9e3eb;
   border-radius: 0.75rem;
-  background-color: #fff;
-  color: #29445d;
+  background: var(--nh-surface);
+  color: var(--nh-text-primary);
   font: inherit;
   font-size: 1rem;
   box-shadow: 0 0.15rem 0.45rem rgb(24 55 82 / 4%);
@@ -77,14 +77,14 @@
 }
 
 .auth-fields .form-control:focus {
-  border-color: #1769aa;
+  border-color: var(--nh-accent);
   box-shadow: 0 0 0 0.2rem rgb(23 105 170 / 16%);
 }
 
 /* Labels are present on the purchase form; keep them aligned with the shared field treatment. */
 .auth-fields .form-label {
   margin: 0 0 -0.55rem;
-  color: #29445d;
+  color: var(--nh-text-primary);
   font-size: 0.92rem;
   font-weight: 600;
   line-height: 1.3;
@@ -100,7 +100,7 @@
   border: 1px solid var(--button-primary-color);
   background: var(--button-primary-color);
   box-shadow: 0 0.35rem 0.8rem rgb(23 105 170 / 18%);
-  color: #fff;
+  color: var(--button-primary-text);
   font: inherit;
   font-weight: 700;
   text-align: center;
@@ -114,7 +114,7 @@
   border-color: var(--button-primary-hover-color);
   background: var(--button-primary-hover-color);
   box-shadow: 0 0.5rem 1rem rgb(23 105 170 / 24%);
-  color: #fff;
+  color: var(--button-primary-text);
 }
 
 .auth-submit:disabled {
@@ -145,13 +145,13 @@
   border: 1px solid #cfe2f1;
   border-left: 4px solid #1769aa;
   border-radius: 0.9rem;
-  background: linear-gradient(135deg, #f2f8fc, #fff);
-  color: #29445d;
+  background: linear-gradient(135deg, var(--nh-surface-subtle), var(--nh-surface));
+  color: var(--nh-text-primary);
 }
 
 .informacion h2 {
   margin: 0 0 0.55rem;
-  color: #17324d;
+  color: var(--nh-text-heading);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.35;
@@ -160,7 +160,7 @@
 .informacion ul {
   margin: 0;
   padding-left: 1.2rem;
-  color: #607184;
+  color: var(--nh-text-secondary);
   font-size: 0.92rem;
   line-height: 1.5;
 }
@@ -191,13 +191,13 @@
 
 .login-register {
   margin: 0;
-  color: #607184;
+  color: var(--nh-text-secondary);
   text-align: center;
   line-height: 1.5;
 }
 
 .login-register a {
-  color: #1769aa;
+  color: var(--nh-accent);
   font-weight: 700;
 }
 
@@ -212,7 +212,7 @@
   border: 1px solid var(--button-primary-color);
   background: var(--button-primary-color);
   box-shadow: 0 0.35rem 0.8rem rgb(23 105 170 / 18%);
-  color: #fff;
+  color: var(--button-primary-text);
   font: inherit;
   font-weight: 700;
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;

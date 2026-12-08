@@ -56,16 +56,16 @@ try
     var hash=BCrypt.Net.BCrypt.HashPassword(password,workFactor:4);
     for(int user=1;user<=7;user++)await db.ExecuteAsync("INSERT INTO usuario(id_usuario,correo,password_hash,correo_verificado,estado) VALUES(@user,@email,@hash,1,'ACTIVO')",new{user,email=$"user{user}@test.invalid",hash});
     await db.ExecuteAsync("INSERT INTO rol(id_rol,codigo,nombre) VALUES(1,'CLIENTE','Cliente'); INSERT INTO usuario_rol(id_usuario,id_rol) VALUES(1,1),(2,1),(3,1),(4,1),(5,1),(7,1);");
-    string jwtSecret=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),codeSecret=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    string jwtSecret=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{
-        ["ConnectionStrings:DefaultConnection"]=csb.ConnectionString,["VerificationCode:SecretKey"]=codeSecret,
+        ["ConnectionStrings:DefaultConnection"]=csb.ConnectionString,
         ["Jwt:SecretKey"]=jwtSecret,["Jwt:Issuer"]="totp-test",["Jwt:Audience"]="totp-test",["Jwt:ExpirationMinutes"]="15"
     }).Build();
     var clock=new TestClock();var protection=new EphemeralDataProtectionProvider();
     var services=new ServiceCollection();services.AddLogging();services.AddSingleton<IConfiguration>(config);services.AddSingleton<IDataProtectionProvider>(protection);services.AddSingleton<TimeProvider>(clock);
     services.AddSingleton<IDbConnectionF,DbConnectionFactory>();services.AddScoped<UsuarioRepository>();services.AddScoped<LoginRepository>();services.AddScoped<TotpRepository>();
-    services.AddSingleton<PreAuthenticationService>();services.AddScoped<AuthenticatorService>();services.AddScoped<IVerificationCodeService,VerificationCodeService>();
-    services.AddSingleton<IEmailService,NoEmail>();services.AddSingleton<JwtTokenService>();services.AddScoped<ILoginService,LoginService>();
+    services.AddSingleton<PreAuthenticationService>();services.AddScoped<AuthenticatorService>();
+    services.AddSingleton<JwtTokenService>();services.AddScoped<ILoginService,LoginService>();
     using var provider=services.BuildServiceProvider(new ServiceProviderOptions{ValidateOnBuild=true,ValidateScopes=true});using var scope=provider.CreateScope();
     var auth=scope.ServiceProvider.GetRequiredService<AuthenticatorService>();var login=scope.ServiceProvider.GetRequiredService<ILoginService>();var pre=scope.ServiceProvider.GetRequiredService<PreAuthenticationService>();
     string Code(AuthenticatorSetup setup)=>TotpAlgorithm.GenerateCode(Decode(setup.Secreto),clock.GetUtcNow().ToUnixTimeSeconds()/30);
@@ -81,40 +81,40 @@ try
     await Reject(()=>auth.ConfirmAsync(2,new(){Id_Vinculacion=setup.IdVinculacion,Codigo=Code(setup)}),409);
     Check(!(await auth.ConfirmAsync(1,new(){Id_Vinculacion=setup.IdVinculacion,Codigo=Wrong(setup)})).Success,"Wrong activation code rejected");
     Check((await auth.ConfirmAsync(1,new(){Id_Vinculacion=setup.IdVinculacion,Codigo=Code(setup)})).Success,"Possession proof activates TOTP");
-    Check((await auth.LoginStatusAsync(pre.CreateToken(1))).Habilitado,"Method discovery bound to password authorization");
+    Check((await login.LoginAsync("user1@test.invalid",password)).Data?.AuthenticatorEnabled==true,"Enrollment state returned after credentials");
     var statusJson=JsonSerializer.Serialize(await auth.StatusAsync(1));Check(!statusJson.Contains(setup.Secreto)&&!statusJson.Contains(encrypted),"Status never exposes key");
     await Reject(()=>auth.BeginAsync(1,password),409);
-    var oldCode=await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1),Codigo=Code(setup)});Check(!oldCode.Success&&oldCode.AccessToken is null,"Enrollment code cannot be reused for login");
+    var oldCode=await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1,hash,setup.IdVinculacion),Codigo=Code(setup)});Check(!oldCode.Success&&oldCode.AccessToken is null,"Enrollment code cannot be reused for login");
     clock.Advance(TimeSpan.FromSeconds(30));
-    var verified=await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1),Codigo=Code(setup)});
+    var verified=await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1,hash,setup.IdVinculacion),Codigo=Code(setup)});
     Check(verified.Success&&!string.IsNullOrEmpty(verified.AccessToken),"TOTP proof grants JWT via login coordinator");
     Check(new JwtSecurityTokenHandler().ReadJwtToken(verified.AccessToken).Claims.Any(c=>c.Type=="sub"&&c.Value=="1"),"JWT identity taken from protected authorization");
-    var replay=await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1),Codigo=Code(setup)});Check(!replay.Success&&replay.AccessToken is null,"Fresh pre-auth cannot replay accepted TOTP");
+    var replay=await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1,hash,setup.IdVinculacion),Codigo=Code(setup)});Check(!replay.Success&&replay.AccessToken is null,"Fresh pre-auth cannot replay accepted TOTP");
     clock.Advance(TimeSpan.FromSeconds(30));
-    var concurrent=await Task.WhenAll(login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1),Codigo=Code(setup)}),login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1),Codigo=Code(setup)}));
+    var concurrent=await Task.WhenAll(login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1,hash,setup.IdVinculacion),Codigo=Code(setup)}),login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(1,hash,setup.IdVinculacion),Codigo=Code(setup)}));
     Check(concurrent.Count(result=>result.Success)==1,"Concurrent requests consume a step only once");
     var attemptSetup=await auth.BeginAsync(3,password);await auth.ConfirmAsync(3,new(){Id_Vinculacion=attemptSetup.IdVinculacion,Codigo=Code(attemptSetup)});clock.Advance(TimeSpan.FromSeconds(30));
-    for(int attempt=0;attempt<5;attempt++)Check(!(await auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(3),Codigo=Wrong(attemptSetup)})).Success,"Bad TOTP denied");
-    Check((await auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(3),Codigo=Code(attemptSetup)})).Status==429,"Persistent five-attempt lockout enforced");
-    clock.Advance(TimeSpan.FromMinutes(6));Check((await auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(3),Codigo=Code(attemptSetup)})).Success,"Lockout expires after five minutes");
+    for(int attempt=0;attempt<5;attempt++)Check(!(await auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(3,hash,attemptSetup.IdVinculacion),Codigo=Wrong(attemptSetup)})).Success,"Bad TOTP denied");
+    Check((await auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(3,hash,attemptSetup.IdVinculacion),Codigo=Code(attemptSetup)})).Status==429,"Persistent five-attempt lockout enforced");
+    clock.Advance(TimeSpan.FromMinutes(6));Check((await auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(3,hash,attemptSetup.IdVinculacion),Codigo=Code(attemptSetup)})).Success,"Lockout expires after five minutes");
     var pending=await auth.BeginAsync(4,password);clock.Advance(TimeSpan.FromMinutes(11));await Reject(()=>auth.ConfirmAsync(4,new(){Id_Vinculacion=pending.IdVinculacion,Codigo=Code(pending)}),409);
     var replacement=await auth.BeginAsync(4,password);Check(replacement.IdVinculacion!=pending.IdVinculacion&&replacement.Secreto!=pending.Secreto,"Renewed enrollment replaces pending key");
     await Reject(()=>auth.ConfirmAsync(4,new(){Id_Vinculacion=pending.IdVinculacion,Codigo=Code(replacement)}),409);
-    await Reject(()=>auth.LoginStatusAsync("invalid"),401);
-    var expired=protection.CreateProtector("NineHalo.Login.PreAuthentication.v1").ToTimeLimitedDataProtector().Protect("1",TimeSpan.FromSeconds(-1));await Reject(()=>auth.LoginStatusAsync(expired),401);
-    await db.ExecuteAsync("UPDATE usuario SET estado='BLOQUEADO' WHERE id_usuario=1");await Reject(()=>auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(1),Codigo=Code(setup)}),403);await db.ExecuteAsync("UPDATE usuario SET estado='ACTIVO' WHERE id_usuario=1");
+    await Reject(()=>auth.VerifyLoginAsync(new(){Pre_Auth_Token="invalid"}),401);
+    var expired=protection.CreateProtector("NineHalo.Login.PreAuthentication.v2").ToTimeLimitedDataProtector().Protect("1",TimeSpan.FromSeconds(-1));await Reject(()=>auth.VerifyLoginAsync(new(){Pre_Auth_Token=expired}),401);
+    await db.ExecuteAsync("UPDATE usuario SET estado='BLOQUEADO' WHERE id_usuario=1");await Reject(()=>auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(1,hash,setup.IdVinculacion),Codigo=Code(setup)}),403);await db.ExecuteAsync("UPDATE usuario SET estado='ACTIVO' WHERE id_usuario=1");
     await Reject(()=>auth.DisableAsync(1,new(){Id_Vinculacion=setup.IdVinculacion,Password="wrong",Codigo=Code(setup)}),400);
     Check((await auth.StatusAsync(1)).Habilitado,"Wrong password cannot remove authenticator");
     Check((await auth.DisableAsync(1,new(){Id_Vinculacion=setup.IdVinculacion,Password=password,Codigo=Code(setup)})).Success,"Password and fresh code remove authenticator");
     Check(await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM usuario_totp WHERE id_usuario=1")==0,"Removal erases encrypted key");
-    await Reject(()=>auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(1),Codigo=Code(setup)}),400);
+    await Reject(()=>auth.VerifyLoginAsync(new(){Pre_Auth_Token=pre.CreateToken(1,hash,setup.IdVinculacion),Codigo=Code(setup)}),409);
     var noRole=await auth.BeginAsync(6,password);await auth.ConfirmAsync(6,new(){Id_Vinculacion=noRole.IdVinculacion,Codigo=Code(noRole)});clock.Advance(TimeSpan.FromSeconds(30));
-    Check(!(await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(6),Codigo=Code(noRole)})).Success,"No JWT for accounts without active roles");
+    Check(!(await login.VerifyAuthenticatorAsync(new(){Pre_Auth_Token=pre.CreateToken(6,hash,noRole.IdVinculacion),Codigo=Code(noRole)})).Success,"No JWT for accounts without active roles");
 
     // HTTP checks use another isolated account and the actual production host.
     var start=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.Combine(root,"APIUsuarios"),UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
     start.ArgumentList.Add(Path.Combine(root,"APIUsuarios","bin","Debug","net10.0","APIUsuarios.dll"));
-    foreach(var pair in new Dictionary<string,string>{["ASPNETCORE_URLS"]="http://127.0.0.1:18645",["ASPNETCORE_ENVIRONMENT"]="Production",["ConnectionStrings__DefaultConnection"]=csb.ConnectionString,["Jwt__SecretKey"]=jwtSecret,["Jwt__Issuer"]="totp-test",["Jwt__Audience"]="totp-test",["Jwt__ExpirationMinutes"]="15",["VerificationCode__SecretKey"]=codeSecret})start.Environment[pair.Key]=pair.Value;
+    foreach(var pair in new Dictionary<string,string>{["ASPNETCORE_URLS"]="http://127.0.0.1:18645",["ASPNETCORE_ENVIRONMENT"]="Production",["ConnectionStrings__DefaultConnection"]=csb.ConnectionString,["Jwt__SecretKey"]=jwtSecret,["Jwt__Issuer"]="totp-test",["Jwt__Audience"]="totp-test",["Jwt__ExpirationMinutes"]="15"})start.Environment[pair.Key]=pair.Value;
     server=Process.Start(start)!;server.OutputDataReceived+=(_,_)=>{};server.ErrorDataReceived+=(_,_)=>{};server.BeginOutputReadLine();server.BeginErrorReadLine();
     using var http=new HttpClient{BaseAddress=new Uri("http://127.0.0.1:18645"),Timeout=TimeSpan.FromSeconds(10)};
     bool ready=false;for(int attempt=0;attempt<80;attempt++){if(server.HasExited)throw new Exception("Test host exited");try{await http.GetAsync("/unused-health");ready=true;break;}catch(HttpRequestException){await Task.Delay(100);}}
@@ -136,11 +136,11 @@ try
     await Request("POST","/api/perfil/autenticador/confirmar",200,new{id_vinculacion=enrollment,codigo=TotpAlgorithm.GenerateCode(httpSecret,DateTimeOffset.UtcNow.ToUnixTimeSeconds()/30)},true);
     var prepared=await Request("POST","/api/login",200,new{correo="user7@test.invalid",password});string preToken=prepared.GetProperty("data").GetProperty("pre_auth_token").GetString()!;
     Check(!prepared.GetProperty("data").TryGetProperty("access_token",out _),"Password HTTP step grants no JWT");
-    var discovery=await Request("POST","/api/login/autenticador/estado",200,new{pre_auth_token=preToken});Check(discovery.GetProperty("data").GetProperty("habilitado").GetBoolean(),"App available after password verification");
+    Check(prepared.GetProperty("data").GetProperty("authenticator_enabled").GetBoolean(),"App available after password verification");
     string nextCode=TotpAlgorithm.GenerateCode(httpSecret,DateTimeOffset.UtcNow.ToUnixTimeSeconds()/30+1);
     var session=await Request("POST","/api/login/autenticador/verificar",200,new{pre_auth_token=preToken,codigo=nextCode});Check(session.GetProperty("data").GetProperty("access_token").GetString()!.Length>0,"HTTP TOTP flow grants session");
     await Request("POST","/api/login/autenticador/verificar",400,new{pre_auth_token=preToken,codigo=nextCode});
-    bool limited=false;for(int attempt=0;attempt<12;attempt++){using var response=await http.PostAsJsonAsync("/api/login/autenticador/estado",new{pre_auth_token=preToken});if((int)response.StatusCode==429){limited=true;break;}}
+    bool limited=false;for(int attempt=0;attempt<12;attempt++){using var response=await http.PostAsJsonAsync("/api/login/autenticador/verificar",new{pre_auth_token=preToken});if((int)response.StatusCode==429){limited=true;break;}}
     Check(limited,"HTTP authenticator rate limit enforced");
     Console.WriteLine($"PASS: {checks} TOTP checks including RFC vectors, isolated MySQL and real HTTP endpoints; no email sent.");
 }
@@ -161,8 +161,4 @@ sealed class TestClock:TimeProvider
     private DateTimeOffset now=DateTimeOffset.UtcNow;
     public override DateTimeOffset GetUtcNow()=>now;
     public void Advance(TimeSpan duration)=>now+=duration;
-}
-sealed class NoEmail:IEmailService
-{
-    public Task SendVerificationCodeAsync(string recipient,string code,string purpose,CancellationToken cancellationToken=default)=>throw new InvalidOperationException("TOTP must not send email");
 }

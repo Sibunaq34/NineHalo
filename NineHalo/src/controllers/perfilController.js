@@ -7,6 +7,7 @@ import { renderPerfilEditor, renderPerfilView, renderPerfilLoading, renderPerfil
 import { renderCarritoState } from '../views/pages/compras/carritoView.js'
 import { Modal } from 'bootstrap'
 import { conectarUbicacion } from './ubicacionController.js'
+import { prefersReducedMotion } from '../services/accessibilityService.js'
 
 export function perfilController(rootElement, navigate) {
   let profile = createPerfilModel()
@@ -80,7 +81,7 @@ export function perfilController(rootElement, navigate) {
         editor.innerHTML = renderPerfilEditor(profile, action)
         locationEditor = action === 'edit' ? conectarUbicacion(editor.querySelector('form'), profile) : null
         editor.hidden = false
-        editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        editor.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth', block: 'nearest' })
       }
     })
 

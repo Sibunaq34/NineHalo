@@ -2,12 +2,76 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NineHalo</title>
+    <script>
+      try {
+        if (localStorage.getItem('ninehalo.theme') === 'dark') {
+          document.documentElement.dataset.bsTheme = 'dark'
+        }
+      } catch {}
+      try {
+        if (JSON.parse(localStorage.getItem('ninehalo.accessibility'))?.reduceMotion === true) {
+          document.documentElement.setAttribute('data-reduce-motion', '')
+        }
+      } catch {}
+    </script>
+    <style>
+      .startup-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-items: center;
+        background: #0b192b;
+      }
+      .startup-screen__mark {
+        position: relative;
+        display: grid;
+        width: 8rem;
+        height: 8rem;
+        place-items: center;
+        isolation: isolate;
+      }
+      .startup-screen__mark::before {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 1px solid rgb(255 255 255 / 75%);
+        border-radius: 50%;
+        box-shadow: 0 0 1.5rem .35rem rgb(255 255 255 / 50%);
+        content: "";
+        animation: startup-breathe 2s ease-in-out infinite alternate;
+      }
+      .startup-screen__mark img {
+        width: 6rem;
+        height: 6rem;
+        object-fit: contain;
+        filter: brightness(0) invert(1);
+      }
+      @keyframes startup-breathe {
+        from { opacity: .4; transform: scale(.94); }
+        to { opacity: 1; transform: scale(1.16); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .startup-screen__mark::before { animation: none; }
+      }
+      :root[data-reduce-motion] .startup-screen__mark::before { animation: none; }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div class="startup-screen" id="startup-screen" role="status" aria-label="Cargando NineHalo">
+      <span class="startup-screen__mark">
+        <img src="/src/assets/images/halo-90.webp" width="96" height="96" alt="" />
+      </span>
+    </div>
+    <div id="app" inert></div>
+    <noscript>
+      <style>.startup-screen { display: none; }</style>
+      <p>Activa JavaScript para abrir NineHalo.</p>
+    </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -3,6 +3,19 @@ import { api } from './api.js'
 
 const SELECTED_LICENSE_KEY = 'ninehalo.selectedLicenseId'
 
+export async function getLicenciasCompradas({ pagina, idLicencia, desde, hasta }) {
+  const params = { pagina, idLicencia: idLicencia || undefined, desde: desde || undefined, hasta: hasta || undefined }
+  const { data: payload } = await api.get('/api/compras', { params }).catch(error => {
+    throw new Error(error.response?.data?.message || 'No fue posible consultar tus licencias.')
+  })
+  const result = payload?.data
+  if (payload?.success !== true || !Array.isArray(result?.licencias) || !Array.isArray(result?.tipos) ||
+      result.pagina !== pagina || typeof result.tieneSiguiente !== 'boolean') {
+    throw new Error('No fue posible consultar tus licencias.')
+  }
+  return result
+}
+
 export async function getLicencias() {
   let response
   try {
@@ -68,13 +81,9 @@ function normalizeLicense(license, index = 0) {
     errors.push(`precio inválido: ${JSON.stringify(license.precio)}`)
   }
 
-  if (!Array.isArray(license.detalles)) {
+  if (license.descripcion != null && typeof license.descripcion !== 'string') {
     errors.push(
-        `detalles debe ser un arreglo; se recibió: ${JSON.stringify(license.detalles)}`
-    )
-  } else if (!license.detalles.every(detail => typeof detail === 'string')) {
-    errors.push(
-        `detalles contiene elementos que no son textos: ${JSON.stringify(license.detalles)}`
+        `descripción inválida: ${JSON.stringify(license.descripcion)}`
     )
   }
 
@@ -89,7 +98,7 @@ function normalizeLicense(license, index = 0) {
     id_licencia: id,
     nombre: license.nombre,
     precio: price,
-    detalles: license.detalles,
+    descripcion: license.descripcion?.trim() || '',
   }
 }
 

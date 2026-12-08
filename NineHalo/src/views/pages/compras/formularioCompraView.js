@@ -12,7 +12,7 @@ export function renderCompra(checkout, method = 'tarjeta') {
   const total = checkout.resumen_pedido?.total ?? orderTotal(checkout.items), quote = getTipoCambio(), payment = paymentMethods[method]
   const fields = renderPaymentFields(method)
   const paypal = fields.match(/<section[^>]*data-paypal-section[^>]*>[\s\S]*?<\/section>/)?.[0] || ''
-  const summary = { subtotal_usd:checkout.resumen_pedido?.subtotal??total, descuento_usd:checkout.resumen_pedido?.descuento??0, cupon:checkout.cupon, total_usd: total, total_crc: convertirColones(total, quote), tipo_cambio: quote.venta, cambio_provisional: quote.provisional, fuente_tipo_cambio: quote.fuente, fecha_tipo_cambio: quote.fecha,
+  const summary = { subtotal_usd:checkout.resumen_pedido?.subtotal??total, descuento_usd:checkout.resumen_pedido?.descuento??0, cupon:checkout.resumen_pedido?.cupon, total_usd: total, total_crc: convertirColones(total, quote), tipo_cambio: quote.venta, cambio_provisional: quote.provisional, fuente_tipo_cambio: quote.fuente, fecha_tipo_cambio: quote.fecha,
     items: checkout.items.map(item => ({ nombre: item.nombre || `Licencia #${item.id_licencia}`, cantidad: item.cantidad, subtotal_crc: convertirColones(checkout.resumen_pedido?.items?.find(row=>row.id_licencia===item.id_licencia)?.total ?? Math.round(item.precio_unitario * 100) * item.cantidad / 100, quote) })) }
   return `<main class="container checkout-screen checkout-mobile-screen">
     ${renderBackLink('/compra', 'Volver a los métodos de pago')}

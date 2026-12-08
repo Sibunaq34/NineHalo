@@ -5,7 +5,6 @@ using APINineHalo.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.PayPal.local.json", optional: true, reloadOnChange: false).AddJsonFile("appsettings.Bccr.local.json", optional: true, reloadOnChange: false).AddEnvironmentVariables();
-builder.AddLocalPartnerConfiguration();
 var paypal = new PayPalOptions();
 builder.Configuration.GetSection("PayPal").Bind(paypal);
 builder.Services.AddSingleton(paypal);
@@ -61,11 +60,7 @@ builder.Services.AddScoped<ICompraService, CompraService>();
 builder.Services.AddScoped<PedidoPagoService>();
 builder.Services.AddHttpClient("Banco", http=>http.Timeout=TimeSpan.FromSeconds(18)).ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false});
 builder.Services.AddScoped<CarritoRepository>();
-builder.Services.AddScoped<PromoHubClient>();
 builder.Services.AddScoped<FacturaRepository>();
-builder.Services.AddHttpClient("Partners", client => client.Timeout = TimeSpan.FromSeconds(5))
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-builder.Services.AddHostedService<PartnerDispatcher>();
 builder.AddNineHaloSecurity();
 var app = builder.Build();
 app.UseNineHaloErrors();
@@ -80,7 +75,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapPedidoPagoEndpoints();
 app.MapCarritoEndpoints();
-app.MapCuponEndpoints();
 app.MapPayPalEndpoints();
 app.MapFacturaEndpoints();
 app.MapBccrEndpoints();

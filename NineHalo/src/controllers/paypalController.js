@@ -2,7 +2,7 @@ import { getPayPalConfig, cargarPayPal, crearOrdenPayPal, capturarOrdenPayPal } 
 import { registrarPedidoCarrito } from '../services/pedidoService.js'
 import { markCheckoutSent } from '../services/carritoService.js'
 
-export function conectarPayPal({ form, checkout, submit, isCurrent, getPayment, setPayment, setBusy, showError, onSuccess, beforeCreate }) {
+export function conectarPayPal({ form, checkout, submit, isCurrent, getPayment, setPayment, setBusy, showError, onSuccess, refreshCancellation, beforeCreate }) {
   const section = form.querySelector('[data-paypal-section]')
   const status = section.querySelector('[data-paypal-status]')
   const target = section.querySelector('[data-paypal-buttons]')
@@ -42,7 +42,15 @@ export function conectarPayPal({ form, checkout, submit, isCurrent, getPayment, 
       if (result.estado !== 'ACTIVA' || !result.transaccion_id || !Array.isArray(result.compras) || !result.compras.length) throw new Error('La activación no pudo confirmarse. Vuelve a revisar este mismo pago.')
       setPayment({ ...getPayment(), metodo: 'paypal', estado: 'confirmado', transaccionId: result.transaccion_id })
       await onSuccess(result, { metodo: 'paypal', estado: 'confirmado', transaccionId: result.transaccion_id })
-    } catch (error) { fail(error) }
+    } catch (error) {
+      if (!isCurrent()) return
+      setWorking(false)
+      if (await refreshCancellation()) {
+        status.textContent = 'PayPal todavía espera tu aprobación. Puedes volver a abrirlo o cancelar el pedido.'
+      } else {
+        fail(error)
+      }
+    }
     finally { if (isCurrent()) { setWorking(false); update() } }
   }
   async function update() {
@@ -92,11 +100,16 @@ export function conectarPayPal({ form, checkout, submit, isCurrent, getPayment, 
           setWorking(false)
           await capture()
         },
-        onCancel() {
+        async onCancel() {
           if (!isCurrent()) return
           setWorking(false)
-          status.textContent = 'Cerraste PayPal. Puedes abrirlo nuevamente para aprobar el pago o revisar su resultado.'
+          status.textContent = 'Cerraste PayPal. Consultando si puedes cancelar el pedido…'
           update()
+          const cancelable = await refreshCancellation()
+          if (!isCurrent() || busy) return
+          status.textContent = cancelable
+            ? 'Puedes cancelar el pedido o abrir PayPal nuevamente.'
+            : 'Vuelve a revisar el estado del pago antes de cancelar el pedido.'
         },
         onError(error) { fail(error) }
       })

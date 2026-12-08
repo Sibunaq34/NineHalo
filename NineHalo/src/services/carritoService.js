@@ -88,13 +88,6 @@ export function setCheckoutPayment(key, pago) {
  sessionStorage.setItem(prefix+account()+'.checkout',JSON.stringify(checkout))
 }
 
-export function setCheckoutCoupon(key, code, preview=null) {
- const checkout=getCheckout()
- if(!checkout||checkout.clave_operacion!==key||checkout.enviado||checkout.registrado||checkout.pago)throw new Error('El pedido ya está registrado. Conserva su cupón al reintentar.')
- checkout.cupon=code||null;checkout.previsualizacion=preview
- sessionStorage.setItem(prefix+account()+'.checkout',JSON.stringify(checkout))
- return checkout
-}
 export function setCheckoutResult(key,result){
  const checkout=getCheckout()
  if(!checkout||checkout.clave_operacion!==key)throw new Error('El pedido cambió.')

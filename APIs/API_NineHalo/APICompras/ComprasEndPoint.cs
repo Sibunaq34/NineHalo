@@ -2,6 +2,7 @@ using APINineHalo;
 using System.Security.Claims;
 
 using APINineHalo.Entities;
+using APINineHalo.Repository;
 using APINineHalo.Services;
 
 namespace APINineHalo.Endpoints
@@ -10,6 +11,21 @@ namespace APINineHalo.Endpoints
     {
         public static void MapCompraEndpoints(this WebApplication app)
         {
+            app.MapGet("/api/compras", async (ClaimsPrincipal user, CompraRepository repository,
+                int? pagina, int? idLicencia, DateOnly? desde, DateOnly? hasta) =>
+            {
+                if (pagina is <= 0 || idLicencia is <= 0)
+                    return ApiSecurity.Error("La página o el tipo de licencia no es válido.");
+                if (desde?.Year < 1000 || hasta?.Year < 1000 || desde > hasta)
+                    return ApiSecurity.Error("El rango de fechas de compra no es válido.");
+
+                var actor = user.Actor();
+                if (pagina is null && idLicencia is null && desde is null && hasta is null)
+                    return ApiSecurity.Ok(await repository.GetPurchasedLicensesAsync(actor));
+
+                return ApiSecurity.Ok(await repository.GetPurchasedLicensePageAsync(actor, pagina ?? 1, idLicencia, desde, hasta));
+            }).RequireAuthorization();
+
             app.MapPost("/api/compras", async (
                 ICompraService service,
                 PurchaseRequest request, ClaimsPrincipal user) =>

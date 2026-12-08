@@ -24,7 +24,12 @@ export function crearTicketController(rootElement) {
         return
       }
 
-      rootElement.innerHTML = renderMainLayout(renderCrearTicketView())
+      const refundDraft = window.history.state?.refund
+      const refund = refundDraft?.actor === idUsuario &&
+        /^\d+$/.test(refundDraft?.purchaseId) && /^NH-[A-F0-9]{32}$/.test(refundDraft?.invoice)
+        ? refundDraft : null
+
+      rootElement.innerHTML = renderMainLayout(renderCrearTicketView({ fromRefund: Boolean(refund) }))
       const form = rootElement.querySelector('[data-ticket-form]')
       const feedback = rootElement.querySelector('[data-ticket-feedback]')
       const submitButton = rootElement.querySelector('[data-ticket-submit]')
@@ -33,7 +38,11 @@ export function crearTicketController(rootElement) {
       const invoiceKey='ninehalo.claim-invoice.'+idUsuario
       const invoiceNumber=sessionStorage.getItem(invoiceKey)
       sessionStorage.removeItem(invoiceKey)
-      if(invoiceNumber && /^NH-[A-F0-9]{32}$/.test(invoiceNumber)){
+      if (refund) {
+        form.elements.titulo.value = `Reembolso - ${refund.invoice}`
+        form.elements.titulo.readOnly = true
+        form.elements.detalle.value = `Solicito un reembolso para la licencia de la factura ${refund.invoice}.`
+      } else if(invoiceNumber && /^NH-[A-F0-9]{32}$/.test(invoiceNumber)){
         form.elements.titulo.value='Consulta sobre factura '+invoiceNumber
         form.elements.detalle.value='Factura: '+invoiceNumber+'\n\nDescribe aquí el motivo de tu consulta o reclamo.'
       }
@@ -62,6 +71,7 @@ export function crearTicketController(rootElement) {
           const result = await crearTicket(idUsuario, {
             titulo: form.elements.titulo.value.trim(),
             detalle: form.elements.detalle.value.trim(),
+            idCompra: refund?.purchaseId,
           })
           feedback.className = 'alert alert-success'
           const ticketId = result.data?.id_soporte ??
@@ -73,6 +83,11 @@ export function crearTicketController(rootElement) {
           feedback.textContent = `${successMessage}${ticketId !== undefined ? ` Identificador: ${ticketId}.` : ''}`
           feedback.hidden = false
           form.reset()
+          if (refund) {
+            const { refund: _draft, ...state } = window.history.state ?? {}
+            if (form.isConnected) window.history.replaceState(state, '')
+            fields.forEach(field => { field.disabled = true })
+          }
           fields.forEach((field) => field.classList.remove('is-invalid', 'is-valid'))
           historyLink.hidden = false
         } catch (error) {
@@ -80,7 +95,7 @@ export function crearTicketController(rootElement) {
           feedback.textContent = error.message || 'No fue posible enviar el ticket.'
           feedback.hidden = false
         } finally {
-          submitButton.disabled = false
+          submitButton.disabled = fields[0].disabled
           submitButton.textContent = 'Enviar ticket'
         }
       })

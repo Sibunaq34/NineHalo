@@ -4,7 +4,6 @@ public class CartPurchaseRequest
 {
     public string Clave_Operacion { get; set; } = "";
     public List<CartPurchaseItem>? Items { get; set; }
-    public string? Cupon { get; set; }
 }
 public class CartPurchaseItem
 {

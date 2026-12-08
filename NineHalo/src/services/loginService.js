@@ -9,7 +9,6 @@ function normalizeError(error) {
   return error
 }
 
-/** La API actual ENVÍA el correo durante este primer paso. */
 export async function iniciarSesion({ correo, password }) {
   try {
     const response = await api.post('/api/login', {
@@ -22,7 +21,8 @@ export async function iniciarSesion({ correo, password }) {
     if (
         !payload?.success ||
         !payload?.data?.requires_2fa ||
-        !payload?.data?.pre_auth_token
+        !payload?.data?.pre_auth_token ||
+        typeof payload.data.authenticator_enabled !== 'boolean'
     ) {
       throw new Error(
           payload?.message || 'No se pudo iniciar sesión.'
@@ -31,48 +31,11 @@ export async function iniciarSesion({ correo, password }) {
 
     return {
       pre_auth_token: payload.data.pre_auth_token,
-      expires_in: payload.data.expires_in
+      expires_in: payload.data.expires_in,
+      authenticator_enabled: payload.data.authenticator_enabled
     }
 
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-          error.response?.data?.message ||
-          'No fue posible conectarse con Nine Halo.'
-      )
-    }
-
-    throw error
-  }
-}
-
-export async function verificarCodigoLogin({ id_verificacion, codigo }) {
-  try {
-    const response = await api.post('/api/login/verificar-codigo', {
-      id_verificacion,
-      codigo: String(codigo),
-    })
-    const payload = response.data
-    if (payload?.success !== true || typeof payload.data?.access_token !== 'string' ||
-        payload.data.access_token.length === 0) {
-      throw new Error(payload?.message || 'La respuesta del segundo factor no es válida.')
-    }
-    return payload.data
   } catch (error) {
     throw normalizeError(error)
   }
-}
-
-export async function enviarCodigoLogin(preAuthToken) {
-  const response = await api.post('/api/login/enviar-codigo', {
-    pre_auth_token: preAuthToken
-  })
-
-  if (!response.data?.success) {
-    throw new Error(
-        response.data?.message || 'No se pudo enviar el código.'
-    )
-  }
-
-  return response.data.data
 }

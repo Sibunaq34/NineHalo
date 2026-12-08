@@ -1,6 +1,9 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace APINineHalo.Services;
+
+public sealed record LoginChallenge(int UserId, string PasswordHash, string? EnrollmentId);
 
 /// <summary>Protege la autorización temporal que permite solicitar el segundo factor.</summary>
 public class PreAuthenticationService
@@ -10,13 +13,13 @@ public class PreAuthenticationService
 
     public PreAuthenticationService(IDataProtectionProvider provider)
     {
-        // Mantener el propósito permite leer las autorizaciones ya emitidas.
-        _protector = provider.CreateProtector("NineHalo.Login.PreAuthentication.v1")
+        _protector = provider.CreateProtector("NineHalo.Login.PreAuthentication.v2")
             .ToTimeLimitedDataProtector();
     }
 
-    public string CreateToken(int idUsuario) => _protector.Protect(
-        idUsuario.ToString(), TimeSpan.FromSeconds(ExpirationSeconds));
+    public string CreateToken(int idUsuario, string passwordHash, string? enrollmentId) => _protector.Protect(
+        JsonSerializer.Serialize(new LoginChallenge(idUsuario, passwordHash, enrollmentId)), TimeSpan.FromSeconds(ExpirationSeconds));
 
-    public string Unprotect(string token) => _protector.Unprotect(token);
+    public LoginChallenge? Unprotect(string token) =>
+        JsonSerializer.Deserialize<LoginChallenge>(_protector.Unprotect(token));
 }

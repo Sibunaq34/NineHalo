@@ -25,6 +25,7 @@ export function renderPerfilView(profile) {
         </div>
       </header>
 
+      <a class="checkout-method mb-3" href="/licencia" data-link><span class="checkout-method__icon"><i class="bi bi-key" aria-hidden="true"></i></span><span class="checkout-method__copy"><strong>Mis licencias</strong><span>Consulta sus detalles y fechas de vencimiento</span></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
       <a class="checkout-method mb-3" href="/facturas" data-link><span class="checkout-method__icon"><i class="bi bi-receipt" aria-hidden="true"></i></span><span class="checkout-method__copy"><strong>Mis facturas</strong><span>Consulta tus compras y comprobantes</span></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
       <section class="card perfil-card" aria-labelledby="perfil-personales-title">
         <div class="card-body">
@@ -61,6 +62,7 @@ export function renderPerfilView(profile) {
       </section>
 
       <section class="perfil-actions" aria-label="Opciones del perfil">
+        <a class="perfil-action" href="/perfil/accesibilidad" data-link><i class="bi bi-universal-access" aria-hidden="true"></i>Accesibilidad<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         <button class="perfil-action" type="button" data-profile-action="edit"><i class="bi bi-pencil-square" aria-hidden="true"></i>Editar perfil<i class="bi bi-chevron-right" aria-hidden="true"></i></button>
         <a class="perfil-action" href="/perfil/autenticador" data-link><i class="bi bi-shield-lock" aria-hidden="true"></i>Google Authenticator<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         <button class="perfil-action" type="button" data-profile-action="password"><i class="bi bi-lock" aria-hidden="true"></i>Cambiar contraseña<i class="bi bi-chevron-right" aria-hidden="true"></i></button>

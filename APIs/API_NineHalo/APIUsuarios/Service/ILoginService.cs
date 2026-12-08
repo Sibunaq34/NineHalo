@@ -9,23 +9,10 @@ namespace APINineHalo.Services
             LoginPreparationDto? Data)>
             LoginAsync(string correo, string password);
 
-        Task<(bool Success, string Message,
-            LoginResponseDto? Data)>
-            SendLoginCodeAsync(string preAuthToken);
-
-        Task<(bool Success, string Message,
-            string? AccessToken)>
-            VerifyCodeAsync(VerifyLoginCodeRequest request);
-
-        Task<(bool Success, string Message,
-            LoginResponseDto? Data)>
-            SendRegistrationCodeAsync(int idUsuario);
-
-        Task<(bool Success, string Message)>
-            VerifyRegistrationCodeAsync(
-                VerifyLoginCodeRequest request);
         Task<(bool Success, string Message, string? AccessToken)>
             VerifyAuthenticatorAsync(VerifyAuthenticatorRequest request);
+        Task<(bool Success, string Message, string? AccessToken)>
+            ConfirmAuthenticatorAsync(ConfirmAuthenticatorLoginRequest request);
     }
 }
 
