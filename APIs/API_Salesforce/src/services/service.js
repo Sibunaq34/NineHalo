@@ -14,7 +14,7 @@ export async function sendReply(params) {
   const [existing] = await call('CALL sp_salesforce_consultar_caso(?)', [id_conversacion]);
   if (!existing) throw new RangeError('Caso inexistente');
 
-  const baseUrl = process.env.NINEHALO_URL || 'http://localhost:5206';
+  const baseUrl = process.env.NINEHALO_URL || 'https://pedantic-agnesi.138-59-135-33.plesk.page/';
   const response = await fetch(new URL('/api/conversaciones/socio/respuesta', baseUrl), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Partner-Key': process.env.PARTNER_KEY },
