@@ -1,4 +1,4 @@
-USE nine_halo;
+-- Selecciona en phpMyAdmin la base que usa APISoporte antes de importar.
 
 CREATE TABLE IF NOT EXISTS socio_envio (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

@@ -37,9 +37,9 @@ export function renderMisTicketsView() {
         <i class="bi bi-arrow-left" aria-hidden="true"></i>
       </a>
     <header class="soporte-heading"><div class="soporte-heading__icon" aria-hidden="true"><i class="bi bi-chat-square-text"></i></div><div><h1>Mis tickets</h1><p>Conversa con nuestro equipo y da seguimiento a tus solicitudes.</p></div><a class="btn btn-primary btn-primary-action chat-new" href="/crear-ticket" data-link><i class="bi bi-plus-lg" aria-hidden="true"></i> Crear ticket</a></header>
-    <div class="mb-3" data-support-push hidden>
-      <button class="btn btn-outline-primary" type="button" data-support-push-toggle></button>
-      <p class="small mt-2 mb-0" role="status" data-support-push-status></p>
+    <div class="mb-3" data-support-push>
+      <button class="btn btn-outline-primary" type="button" data-support-push-toggle disabled>Activar notificaciones</button>
+      <p class="small mt-2 mb-0" role="status" data-support-push-status>Comprobando disponibilidad de notificaciones…</p>
     </div>
     <div class="chat-workspace" data-chat-workspace>
       <aside class="chat-sidebar" aria-label="Conversaciones de soporte"><div class="chat-sidebar__heading"><h2>Conversaciones <span data-chat-count></span></h2><button class="btn btn-sm btn-light" type="button" data-chat-list-refresh aria-label="Actualizar lista"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button></div><label for="chat-search" class="visually-hidden">Buscar ticket por asunto o número</label><div class="chat-search"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="chat-search" type="search" placeholder="Buscar conversación" data-chat-search></div><div class="chat-list" data-chat-list>${renderTicketsLoading()}</div></aside>

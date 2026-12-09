@@ -15,7 +15,9 @@ La recuperación de contraseña existente usa datos de identidad o TOTP. No usa 
 
 ## MonsterASP
 
-En el sitio de **APIUsuarios**, abre **Scripting → Environment variables** y configura `DataProtection__KeysPath` con la ruta **física absoluta, persistente y escribible** de una carpeta como `<ruta física del sitio>\private\ninehalo-apiusuarios-keys`. Usa la carpeta `private` que está junto a `wwwroot`, fuera de la raíz pública y del destino de Web Deploy. Conserva acceso solo para el sitio y administradores autorizados. Los archivos XML contienen material criptográfico y deben conservarse entre publicaciones, reinicios y copias de seguridad. Mantén el nombre de aplicación `NineHalo.APIUsuarios`. [Guía de claves de MonsterASP](https://help.monsterasp.net/websites/configuration/data-protection-keys) · [Variables de entorno de MonsterASP](https://help.monsterasp.net/websites/configuration/environment-variables)
+Cuando publicas **APIUsuarios** en `wwwroot`, la API detecta la carpeta `private` que está a su lado y guarda las claves en `private/ninehalo-apiusuarios-keys`, fuera de la raíz pública y del destino de Web Deploy. Si el sitio usa otra estructura, abre **Scripting → Environment variables** en el sitio de **APIUsuarios** y define `DataProtection__KeysPath` con una ruta **física absoluta, privada, persistente y escribible**. Si la variable ya estaba configurada, conserva su valor y el conjunto de claves existente. La ruta explícita tiene prioridad.
+
+Conserva los archivos `key-*.xml` entre publicaciones y reinicios, e inclúyelos en las copias de seguridad. Restringe el acceso al sitio y a los administradores autorizados. En MonsterASP, el aviso `No XML encryptor configured` puede aparecer porque las claves se guardan como XML en la carpeta privada. Confirma que el log dejó de indicar un repositorio en memoria y que los archivos existen. [Guía de claves de MonsterASP](https://help.monsterasp.net/websites/configuration/data-protection-keys) · [Variables de entorno de MonsterASP](https://help.monsterasp.net/websites/configuration/environment-variables)
 
 ### Vinculaciones cifradas con una clave perdida
 
@@ -41,7 +43,7 @@ SELECT ROW_COUNT() AS filas_afectadas;
 ## Orden de despliegue
 
 1. Confirma que se aplicaron las migraciones de ubicación y `20261027_usuario_totp.sql`. Pausa el registro durante el reemplazo de `sp_registrar_usuario_ubicacion` y aplica `20261201_registro_sin_correo.sql` en la base de NineHalo. Si la cuenta de la aplicación usa permisos explícitos por procedimiento, vuelve a concederle `EXECUTE` después del reemplazo.
-2. Configura la ruta de claves y publica **APIUsuarios**. Mantén `ConnectionStrings__DefaultConnection`, `Jwt__SecretKey`, `Jwt__Issuer`, `Jwt__Audience` y `Jwt__ExpirationMinutes`. Las claves de SMTP y `VerificationCode__SecretKey` ya no son necesarias en este servicio.
+2. Confirma que la carpeta `private` existe junto a `wwwroot` o configura la ruta explícita de claves. Publica **APIUsuarios**. Mantén `ConnectionStrings__DefaultConnection`, `Jwt__SecretKey`, `Jwt__Issuer`, `Jwt__Audience` y `Jwt__ExpirationMinutes`. Las claves de SMTP y `VerificationCode__SecretKey` ya no son necesarias en este servicio.
 3. Publica el **Gateway** con su destino de APIUsuarios y sus orígenes CORS de producción. Los endpoints antiguos de código por correo deben devolver 404.
 4. Compila y publica la **PWA** con `VITE_API_BASE_URL` en la URL HTTPS del Gateway. Actualiza el service worker con el resto de la compilación.
 5. Vincula una cuenta de prueba. Confirma que aparecen archivos `key-*.xml` en la carpeta privada, reinicia APIUsuarios desde MonsterASP y vuelve a iniciar sesión con un código nuevo sin volver a vincular la app.

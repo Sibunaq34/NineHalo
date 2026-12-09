@@ -166,18 +166,33 @@ export function ticketsController(rootElement, navigate) {
     }
   }
   async function bindPush() {
-    if (!supportsPush()) return
-    let configuration
-    try { configuration = await getPushConfiguration() } catch { return }
-    if (!configuration || !alive() || getSessionUserId() !== userId) return
-
-    const control = find('[data-support-push]')
     const toggle = find('[data-support-push-toggle]')
     const status = find('[data-support-push-status]')
+    if (!supportsPush()) {
+      status.textContent = 'Los avisos no están disponibles en este navegador. En iPhone o iPad, abre NineHalo desde la pantalla de inicio.'
+      return
+    }
+    let configuration
+    try { configuration = await getPushConfiguration() } catch (error) {
+      status.textContent = error.response?.status === 404
+        ? 'La API de soporte publicada aún no ofrece notificaciones.'
+        : error.isAxiosError ? 'No se pudo consultar la configuración de notificaciones.' : error.message
+      return
+    }
+    if (!alive() || getSessionUserId() !== userId) return
+    if (!configuration) {
+      status.textContent = 'Las notificaciones están desactivadas en el servidor de soporte.'
+      return
+    }
+    if (Notification.permission === 'denied') {
+      status.textContent = 'Permite las notificaciones de NineHalo en los ajustes del dispositivo o del navegador y vuelve a abrir Mis tickets.'
+      return
+    }
     let enabled = configuration.active
     const paint = () => { toggle.textContent = enabled ? 'Desactivar notificaciones' : 'Activar notificaciones' }
     paint()
-    control.hidden = false
+    toggle.disabled = false
+    status.textContent = ''
     toggle.addEventListener('click', async () => {
       toggle.disabled = true
       status.textContent = ''

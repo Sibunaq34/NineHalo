@@ -120,6 +120,19 @@ builder.Services.AddAuthorization();
 var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("NineHalo.APIUsuarios");
 var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (string.IsNullOrWhiteSpace(keysPath))
+{
+    // MonsterASP aloja la aplicación en wwwroot y conserva private entre publicaciones.
+    var contentRoot = new DirectoryInfo(builder.Environment.ContentRootPath);
+    if (contentRoot.Name.Equals("wwwroot", StringComparison.OrdinalIgnoreCase) &&
+        contentRoot.Parent is { } siteRoot)
+    {
+        var privatePath = Path.Combine(siteRoot.FullName, "private");
+        if (Directory.Exists(privatePath))
+            keysPath = Path.Combine(privatePath, "ninehalo-apiusuarios-keys");
+    }
+}
+
 if (!string.IsNullOrWhiteSpace(keysPath))
 {
     if (!Path.IsPathFullyQualified(keysPath))

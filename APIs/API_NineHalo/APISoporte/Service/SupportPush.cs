@@ -1,4 +1,5 @@
 using System.Data;
+using System.Formats.Asn1;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,22 +16,95 @@ public sealed class SupportPush : IDisposable
     private readonly string? subject;
     public string? PublicKey { get; }
 
-    public SupportPush(IConfiguration configuration)
+    public SupportPush(IConfiguration configuration, ILogger<SupportPush> logger)
     {
         var privateKey = configuration["Push:PrivateKey"];
         subject = configuration["Push:Subject"];
         if (string.IsNullOrWhiteSpace(privateKey) && string.IsNullOrWhiteSpace(subject)) return;
         if (string.IsNullOrWhiteSpace(privateKey) || !Uri.TryCreate(subject, UriKind.Absolute, out var contact) ||
             contact.Scheme is not ("mailto" or "https"))
-            throw new InvalidOperationException("Configura Push:PrivateKey y Push:Subject para Web Push.");
+        {
+            logger.LogWarning("Web Push desactivado: revisa Push__PrivateKey y Push__Subject.");
+            return;
+        }
 
-        using var key = ECDsa.Create();
-        key.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKey), out _);
-        var point = key.ExportParameters(false);
-        if (point.Curve.Oid.Value != ECCurve.NamedCurves.nistP256.Oid.Value)
-            throw new InvalidOperationException("La clave de Web Push debe usar P-256.");
-        PublicKey = Base64UrlEncoder.Encode([4, ..point.Q.X!, ..point.Q.Y!]);
-        signer = ECDsa.Create(key.ExportParameters(true));
+        byte[] encodedKey;
+        try { encodedKey = Convert.FromBase64String(privateKey); }
+        catch (FormatException)
+        {
+            logger.LogWarning("Web Push desactivado: el valor de Push__PrivateKey recibido por APISoporte no es Base64 válido.");
+            return;
+        }
+
+        ECDsa? key = null;
+        try
+        {
+            var parameters = ReadVapidParameters(encodedKey);
+            try
+            {
+                // IIS can reject the Windows PKCS#8 import without a user profile.
+                // Import EC parameters directly into the ephemeral signing key.
+                key = ECDsa.Create(parameters);
+            }
+            finally { CryptographicOperations.ZeroMemory(parameters.D!); }
+            var publicKey = Base64UrlEncoder.Encode([4, ..parameters.Q.X!, ..parameters.Q.Y!]);
+            signer = key;
+            key = null;
+            PublicKey = publicKey;
+        }
+        catch (AsnContentException)
+        {
+            logger.LogWarning("Web Push desactivado: la clave debe ser PKCS#8 P-256 e incluir el punto público.");
+        }
+        catch (CryptographicException error)
+        {
+            logger.LogWarning("Web Push desactivado: el servidor no pudo cargar la clave PKCS#8. Código criptográfico: 0x{ErrorCode:X8}.", error.HResult);
+        }
+        finally
+        {
+            key?.Dispose();
+            CryptographicOperations.ZeroMemory(encodedKey);
+        }
+    }
+
+    private static ECParameters ReadVapidParameters(byte[] encodedKey)
+    {
+        const string EcPublicKey = "1.2.840.10045.2.1";
+        const string P256 = "1.2.840.10045.3.1.7";
+        var reader = new AsnReader(encodedKey, AsnEncodingRules.DER);
+        var info = reader.ReadSequence();
+        if (info.ReadInteger() != 0) throw new AsnContentException();
+        var algorithm = info.ReadSequence();
+        if (algorithm.ReadObjectIdentifier() != EcPublicKey || algorithm.ReadObjectIdentifier() != P256)
+            throw new AsnContentException();
+        algorithm.ThrowIfNotEmpty();
+        if (!info.TryReadPrimitiveOctetString(out var privateKey)) throw new AsnContentException();
+        info.ThrowIfNotEmpty();
+        reader.ThrowIfNotEmpty();
+
+        var inner = new AsnReader(privateKey, AsnEncodingRules.DER);
+        var ec = inner.ReadSequence();
+        if (ec.ReadInteger() != 1 || !ec.TryReadPrimitiveOctetString(out var scalar) || scalar.Length != 32)
+            throw new AsnContentException();
+        var curveTag = new Asn1Tag(TagClass.ContextSpecific, 0, isConstructed: true);
+        if (ec.HasData && ec.PeekTag().HasSameClassAndValue(curveTag))
+        {
+            var curve = ec.ReadSequence(curveTag);
+            if (curve.ReadObjectIdentifier() != P256) throw new AsnContentException();
+            curve.ThrowIfNotEmpty();
+        }
+        var point = ec.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 1, isConstructed: true));
+        var bytes = point.ReadBitString(out var unusedBits);
+        if (unusedBits != 0 || bytes.Length != 65 || bytes[0] != 4) throw new AsnContentException();
+        point.ThrowIfNotEmpty();
+        ec.ThrowIfNotEmpty();
+        inner.ThrowIfNotEmpty();
+        return new ECParameters
+        {
+            Curve = ECCurve.NamedCurves.nistP256,
+            D = scalar.ToArray(),
+            Q = new ECPoint { X = bytes[1..33], Y = bytes[33..65] }
+        };
     }
 
     public static bool TryGetEndpoint(string? value, out Uri endpoint)

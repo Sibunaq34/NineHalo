@@ -12,7 +12,7 @@ El paquete contiene las seis APIs ASP.NET Core y el Gateway, compilados en Relea
 | Aplicación | Variables |
 |---|---|
 | Las seis APIs | `ConnectionStrings__DefaultConnection`, `Jwt__SecretKey`, `Jwt__Issuer`, `Jwt__Audience`. Usa los mismos valores JWT en las seis APIs. La clave es Base64 y debe representar al menos 32 bytes. |
-| APIUsuarios | `Jwt__ExpirationMinutes` y `DataProtection__KeysPath` con la ruta absoluta a una carpeta privada, persistente y escribible. Para MonsterASP, sigue [los pasos de autenticación](APIUsuarios/AUTHENTICATOR.md). |
+| APIUsuarios | `Jwt__ExpirationMinutes`. Define `DataProtection__KeysPath` con la ruta absoluta a una carpeta privada, persistente y escribible. En la estructura habitual de MonsterASP, la API detecta esa carpeta automáticamente. Consulta [los pasos de autenticación](APIUsuarios/AUTHENTICATOR.md). |
 | APICompras | `Bccr__Token` para consultar el tipo de cambio. Para pagos de Banco, configura `Banco__GatewayUrl` con la URL HTTPS del Gateway y el mismo `PAYMENT_SIGNING_KEY` en APICompras y API_Banco. Para PayPal en producción, configura `PayPal__Environment=Live`, `PayPal__ClientId` y `PayPal__ClientSecret`. |
 | APISoporte | Si usas Salesforce, configura `Partners__Salesforce__Url` con la URL completa del endpoint de casos, `Partners__Salesforce__Key` y `Partners__Salesforce__AgentId`. |
 | Gateway | `Cors__AllowedOrigins__0` con el origen HTTPS del frontend sin barra final. Añade más orígenes con índices consecutivos si corresponde. |

@@ -1,4 +1,22 @@
 const SESSION_KEY = 'ninehalo.session'
+
+function readStoredSession() {
+  try {
+    const persistent = localStorage.getItem(SESSION_KEY)
+    if (persistent !== null) return persistent
+  } catch { /* Fall back to the current page session when persistent storage is blocked. */ }
+  return sessionStorage.getItem(SESSION_KEY)
+}
+
+function storeSession(value) {
+  try {
+    localStorage.setItem(SESSION_KEY, value)
+  } catch {
+    sessionStorage.setItem(SESSION_KEY, value)
+    return
+  }
+  try { sessionStorage.removeItem(SESSION_KEY) } catch { /* Persistent storage already holds the session. */ }
+}
 function parseClaims(token) {
   const part = token.split('.')[1]
   if (!part) throw new Error('JWT inválido.')
@@ -8,9 +26,17 @@ function parseClaims(token) {
 }
 function readSession() {
   try {
-    const session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null')
+    const stored = readStoredSession()
+    const session = JSON.parse(stored || 'null')
     if (!session?.access_token || !Number.isInteger(session.id_usuario) || session.id_usuario <= 0 ||
-        !Number.isFinite(session.expires_at) || Date.now() >= session.expires_at) return null
+        !Number.isFinite(session.expires_at)) return null
+    if (Date.now() >= session.expires_at) {
+      storeSession('null')
+      return null
+    }
+    try {
+      if (sessionStorage.getItem(SESSION_KEY) === stored) storeSession(stored)
+    } catch { /* The session is already readable. */ }
     return session
   } catch { return null }
 }
@@ -22,13 +48,17 @@ export function setSession(accessToken) {
   if (!Number.isInteger(userId) || userId <= 0 || !Number.isFinite(expiration) || Date.now() >= expiration) {
     throw new Error('El JWT no contiene un identificador de usuario o expiración válidos.')
   }
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id_usuario: userId, access_token: accessToken, expires_at: expiration }))
+  storeSession(JSON.stringify({ id_usuario: userId, access_token: accessToken, expires_at: expiration }))
 }
 export function hasValidSession() { return readSession() !== null }
 export function getSessionUserId() { return readSession()?.id_usuario ?? null }
 export function getAccessToken() { return readSession()?.access_token ?? null }
 export function clearSession() {
-  sessionStorage.removeItem(SESSION_KEY)
-  sessionStorage.removeItem('ninehalo.profile')
-  sessionStorage.removeItem('ninehalo.user')
+  // A logged-out tab must not restore a legacy session from another tab.
+  try { localStorage.setItem(SESSION_KEY, 'null') } catch { /* Page storage can still be cleared. */ }
+  try {
+    sessionStorage.removeItem(SESSION_KEY)
+    sessionStorage.removeItem('ninehalo.profile')
+    sessionStorage.removeItem('ninehalo.user')
+  } catch { /* Persistent storage has already been cleared when available. */ }
 }

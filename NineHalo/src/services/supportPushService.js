@@ -13,9 +13,10 @@ export function supportsPush() {
 }
 
 export async function getPushConfiguration() {
-  const registration = await navigator.serviceWorker.ready
   const { data } = await api.get('/api/tickets/push/config', { timeout: 5000 })
   if (!data?.data?.public_key) return null
+  const registration = await navigator.serviceWorker.getRegistration()
+  if (!registration?.active) throw new Error('La PWA aún no está lista para recibir avisos. Vuelve a abrir Mis tickets.')
   const subscription = await registration.pushManager.getSubscription()
   return { registration, publicKey: data.data.public_key,
     active: Boolean(subscription && Notification.permission === 'granted' && owner() === String(getSessionUserId())) }
