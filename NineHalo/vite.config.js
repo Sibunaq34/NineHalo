@@ -32,6 +32,7 @@ export default defineConfig({
             },
 
             workbox: {
+                importScripts: ['/support-push.js'],
                 globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
 
                 runtimeCaching: [

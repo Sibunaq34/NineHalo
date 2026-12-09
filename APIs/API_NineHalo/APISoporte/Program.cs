@@ -36,6 +36,11 @@ builder.Services.AddScoped<ISoporteService, SoporteService>();
 builder.Services.AddHttpClient("Partners", client => client.Timeout = TimeSpan.FromSeconds(5))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<PartnerDispatcher>();
+builder.Services.AddSingleton<SupportPush>();
+builder.Services.AddHttpClient("SupportPush", client => client.Timeout = TimeSpan.FromSeconds(8))
+    .RemoveAllLoggers()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHostedService<SupportPushDispatcher>();
 builder.AddNineHaloSecurity();
 var app = builder.Build();
 app.UseNineHaloErrors();
@@ -50,6 +55,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapSoporteEndpoints();
 app.MapSalesforceEndpoints();
+app.MapSupportPushEndpoints();
 
 app.Run();
 

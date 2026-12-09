@@ -37,3 +37,15 @@ Banco y Salesforce se despliegan por separado cuando se usan. Para comprobar el 
 ## Regenerar el ZIP
 
 Desde la carpeta de la solución, ejecuta `.Publish-Hosting.ps1` con el SDK de .NET 10 o superior. El script guarda un ZIP nuevo en `dist` y prepara la configuración base de cada aplicación sin las credenciales ni los archivos locales de desarrollo.
+
+## Notificaciones de soporte en la PWA
+
+1. Importa `APISoporte/Migrations/20261208_push_soporte.sql` en la base de NineHalo. Crea dos tablas, un trigger de mensajes y cinco procedimientos. La cuenta que importa el SQL debe poder crear el trigger. Si la cuenta de APISoporte tiene permisos por procedimiento, concede `EXECUTE` sobre los cinco procedimientos `sp_soporte_push_*`.
+2. Genera una clave privada VAPID en un equipo de confianza con Node.js. Conserva el valor de forma privada y reutilízalo en despliegues siguientes.
+
+   ```powershell
+   node -e "console.log(require('node:crypto').generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))"
+   ```
+
+3. En APISoporte define `Push__PrivateKey` con esa clave y `Push__Subject` con una dirección de contacto en formato `mailto:soporte@example.com`. La API deriva la clave pública. Publica APISoporte y el frontend, incluido `sw.js` y `support-push.js`. El Gateway ya enruta `/api/tickets/push/*` a APISoporte.
+4. Desde **Mis tickets**, pulsa **Activar notificaciones** y acepta el permiso. Cierra la PWA y envía una respuesta de soporte a una conversación de esa cuenta. El aviso debe abrir **Mis tickets**. En iPhone o iPad, realiza la prueba desde la PWA instalada en la pantalla de inicio.

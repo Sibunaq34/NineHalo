@@ -1,6 +1,7 @@
 import { getSessionUserId, hasValidSession } from '../services/sessionService.js'
 import { obtenerConversaciones, obtenerMensajes, enviarMensaje } from '../services/chatService.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
+import { supportsPush, getPushConfiguration, enableSupportPush, disableSupportPush } from '../services/supportPushService.js'
 import { renderMisTicketsView, renderTicketsError, renderTicketsView, renderChatHeader, renderChatMessages } from '../views/pages/soporte/ticketsView.js'
 
 export function ticketsController(rootElement, navigate) {
@@ -164,6 +165,33 @@ export function ticketsController(rootElement, navigate) {
       if (alive() && selected === id) { updateComposer(); if (!input.disabled) input.focus() }
     }
   }
+  async function bindPush() {
+    if (!supportsPush()) return
+    let configuration
+    try { configuration = await getPushConfiguration() } catch { return }
+    if (!configuration || !alive() || getSessionUserId() !== userId) return
+
+    const control = find('[data-support-push]')
+    const toggle = find('[data-support-push-toggle]')
+    const status = find('[data-support-push-status]')
+    let enabled = configuration.active
+    const paint = () => { toggle.textContent = enabled ? 'Desactivar notificaciones' : 'Activar notificaciones' }
+    paint()
+    control.hidden = false
+    toggle.addEventListener('click', async () => {
+      toggle.disabled = true
+      status.textContent = ''
+      try {
+        if (enabled) await disableSupportPush()
+        else await enableSupportPush(configuration)
+        enabled = !enabled
+        paint()
+        status.textContent = enabled ? 'Recibirás avisos de soporte en este dispositivo.' : 'Notificaciones desactivadas.'
+      } catch (error) {
+        status.textContent = error.response?.data?.message || error.message || 'No se pudo cambiar la configuración.'
+      } finally { toggle.disabled = false }
+    })
+  }
   return {
     render() {
       userId = getSessionUserId()
@@ -171,6 +199,7 @@ export function ticketsController(rootElement, navigate) {
       dispose()
       rootElement.innerHTML = renderMainLayout(renderMisTicketsView())
       screen = rootElement.querySelector('[data-tickets-screen]')
+      bindPush()
       observer = new MutationObserver(() => { if (!screen.isConnected) dispose() })
       observer.observe(rootElement, { childList: true })
       screen.addEventListener('click', event => {

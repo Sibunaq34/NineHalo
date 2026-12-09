@@ -1,5 +1,6 @@
 import { createPerfilModel } from '../models/perfilModel.js'
 import { clearSession, getSessionUserId, hasValidSession } from '../services/sessionService.js'
+import { disableSupportPush } from '../services/supportPushService.js'
 import { getPerfil, updatePerfil } from '../services/perfilService.js'
 import { changePassword } from '../services/passwordService.js'
 import { renderMainLayout } from '../views/layouts/mainLayout.js'
@@ -65,12 +66,14 @@ export function perfilController(rootElement, navigate) {
       feedback.hidden = false
     }
 
-    screen.addEventListener('click', (event) => {
+    screen.addEventListener('click', async (event) => {
       const button = event.target.closest('[data-profile-action]')
       if (!button || !screen.contains(button)) return
       const action = button.dataset.profileAction
 
       if (action === 'logout') {
+        button.disabled = true
+        await disableSupportPush().catch(() => {})
         clearSession()
         if (navigate) navigate('/login')
         else window.location.assign('/login')

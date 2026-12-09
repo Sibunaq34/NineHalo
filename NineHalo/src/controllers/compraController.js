@@ -105,7 +105,7 @@ export function compraController(rootElement, navigate, method = null) {
     if(isCurrent())form.querySelector('[data-invoice-summary]').innerHTML=renderFacturaResumen(snapshot)
     return snapshot
   }
-  if(method==='tarjeta' && pago?.estado!=='confirmado'){
+  if(method==='tarjeta' && !['confirmado', 'incierto'].includes(pago?.estado)){
     submit.disabled=true
     ;(async()=>{
       let saved=null
@@ -116,7 +116,7 @@ export function compraController(rootElement, navigate, method = null) {
         if(!form.elements.direccion_facturacion.value)form.elements.direccion_facturacion.value=saved.direccion
       }
       await conectarUbicacion(form,saved||{}).ready
-      if(isCurrent())submit.disabled=pago?.estado==='incierto'
+      if(isCurrent())submit.disabled=false
     })()
   }
   const paypal=conectarPayPal({form,checkout,submit,isCurrent,
@@ -185,14 +185,42 @@ export function compraController(rootElement, navigate, method = null) {
    feedback.textContent='Tu pago fue confirmado. Puedes completar la activación sin realizar otro cobro.'
   }
   if(pago?.estado==='incierto'){
-   submit.disabled=true
-   feedback.textContent='Hay un cobro sin confirmar. Consulta el banco antes de realizar otro pago para este pedido.'
+   submit.textContent='Consultar estado del pago'
+   feedback.textContent='El cobro está pendiente de verificar. Puedes consultar su estado desde aquí.'
   }
   form.addEventListener('submit',async event=>{
    event.preventDefault()
    if(form.elements.metodo.value==='paypal'||pago?.metodo==='paypal'){if(!submitting)await paypal.capture();return}
-   if(submitting||pago?.estado==='incierto'||(pago?.estado!=='confirmado'&&!form.reportValidity()))return
+   if(submitting)return
    if(!hasValidSession()||getSessionUserId()!==account){render();return}
+   if(pago?.estado==='incierto'){
+    submitting=true;submit.disabled=true;submit.textContent='Consultando pago…'
+    try{
+     const state=await consultarEstadoPago(checkout.clave_operacion)
+     if(!isCurrent())return
+     if(state.estado==='CANCELADO'){
+      clearCancelledCheckout(checkout.clave_operacion)
+      navigate('/carrito')
+      return
+     }
+     if(state.estado==='ACTIVA'){await showSuccess({});return}
+     checkout=syncCheckoutPayment(checkout.clave_operacion,state)
+     pago=checkout.pago
+     if(state.estado==='RECHAZADO'){await render();return}
+     feedback.textContent=pago?.estado==='confirmado'
+       ? 'El banco confirmó el pago. Ya puedes completar la activación.'
+       : 'El banco aún no confirmó el resultado. Puedes volver a consultar más tarde.'
+    }catch(error){if(isCurrent())feedback.textContent=error.message}
+    finally{
+     submitting=false
+     if(isCurrent()){
+      submit.disabled=false
+      submit.textContent=pago?.estado==='confirmado'?'Confirmar activación sin volver a pagar':'Consultar estado del pago'
+     }
+    }
+    return
+   }
+   if(pago?.estado!=='confirmado'&&!form.reportValidity())return
    if(method==='tarjeta' && pago?.estado!=='confirmado' && ['id_pais','id_provincia','id_canton','id_distrito'].some(name=>form.elements[name].disabled||!form.elements[name].value)){
      feedback.textContent='Completa la ubicación de facturación antes de pagar.';return
    }
@@ -215,7 +243,7 @@ export function compraController(rootElement, navigate, method = null) {
       if(!hasValidSession()||getSessionUserId()!==account)return
       setCheckoutPayment(checkout.clave_operacion,pago)
      }catch(error){
-      if(error.rechazado&&hasValidSession()&&getSessionUserId()===account){
+      if((error.rechazado||error.noEnviado)&&hasValidSession()&&getSessionUserId()===account){
        pago=null;setCheckoutPayment(checkout.clave_operacion,null)
        checkout=syncCheckoutPayment(checkout.clave_operacion,await consultarEstadoPago(checkout.clave_operacion))
       }
@@ -233,8 +261,8 @@ export function compraController(rootElement, navigate, method = null) {
       const cancel=rootElement.querySelector('[data-cancel-order]');if(cancel)cancel.disabled=checkout.pago_servidor?.cancelable!==true
     }else showFailure(error.message||'No fue posible confirmar el pago. Tu carrito se conserva.')
    }finally{
-    submitting=false;submit.disabled=pago?.estado==='incierto'
-    submit.textContent=pago?.estado==='incierto'?'Cobro pendiente de confirmar':pago?.estado==='confirmado'?'Confirmar activación sin volver a pagar':'Reintentar pago'
+    submitting=false;submit.disabled=false
+    submit.textContent=pago?.estado==='incierto'?'Consultar estado del pago':pago?.estado==='confirmado'?'Confirmar activación sin volver a pagar':'Reintentar pago'
    }
   })
  }
